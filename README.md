@@ -164,6 +164,9 @@ in `.data/`. Migrations and the dataset seed run on first request.
    (and optionally `OPENAI_COMPAT_API_KEY`, `LLM_MODELS`, `SIM_SECONDS_PER_MINUTE`).
 3. Deploy. The first request migrates and seeds (120 restaurants, 3,000 dishes).
 
+`vercel.json` pins the functions to Singapore (`sin1`), next to the Neon database (AWS ap-southeast-1),
+so each query is a few ms instead of a trans-Pacific round trip.
+
 ## Tech
 
 Next.js 16 (App Router) · TypeScript · Drizzle ORM · Postgres (Neon) / PGlite · MCP TypeScript SDK
