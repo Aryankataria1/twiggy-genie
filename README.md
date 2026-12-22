@@ -146,6 +146,15 @@ several Gemini models (plus Groq if `OPENAI_COMPAT_API_KEY` is set), and a model
 429/503 is skipped until its quota resets.
 <!-- EVAL_RESULTS_END -->
 
+## The web app
+
+- **Landing page** (signed out): animated hero with a live chat demo, how it works, the safety story, MCP setup.
+- **Genie** (`/`): streaming chat with a readable tool-call trace, dish photo carousels built from the tool results, an order-preview receipt with a "Yes, place it" button, a live cart, live order tracking, voice in and out.
+- **Explore** (`/explore`) and **restaurant menus** (`/restaurants/:id`): browse and order by hand, with search, cuisine and filter chips, and unsafe dishes hidden. They call the same tools as Genie and MCP (`/api/tools/:name`), so the same guardrails apply, including the confirmation id at checkout.
+- **Orders** (`/orders`): live status over SSE, cancel, order again.
+- Responsive with a mobile tab bar, a custom cursor and magnetic buttons on desktop, and `prefers-reduced-motion` respected.
+- Dish photos are freely licensed Wikimedia Commons images (`npm run images` rebuilds `src/data/food-images.json`); every author and licence is listed at `/credits`.
+
 ## Run locally
 
 ```bash

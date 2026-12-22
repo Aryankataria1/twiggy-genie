@@ -1,10 +1,15 @@
-import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/session";
+import AppShell from "@/components/AppShell";
+import { requireProfile } from "@/lib/page-user";
 import ConnectPanel from "./ConnectPanel";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Connect an assistant · Twiggy Genie" };
 
 export default async function ConnectPage() {
-  if (!(await currentUser())) redirect("/login");
-  return <ConnectPanel />;
+  const profile = await requireProfile();
+  return (
+    <AppShell profile={profile}>
+      <ConnectPanel />
+    </AppShell>
+  );
 }

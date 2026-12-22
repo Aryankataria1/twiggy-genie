@@ -1,12 +1,15 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { useState } from "react";
-import AuthShell from "@/components/AuthShell";
 import ProfileFields, { toPayload, type ProfileState } from "@/components/ProfileFields";
 import type { Profile } from "@/components/types";
+import { useToast } from "@/components/ui/Toast";
 
 export default function ProfileEditor({ profile }: { profile: Profile }) {
+  const router = useRouter();
+  const toast = useToast();
   const [state, setState] = useState<ProfileState>({
     name: profile.name,
     city: profile.city,
@@ -15,37 +18,42 @@ export default function ProfileEditor({ profile }: { profile: Profile }) {
     allergens: profile.allergens,
     budget: profile.budget ? String(profile.budget) : "",
   });
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     const r = await fetch("/api/me", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(toPayload(state)) });
-    const body = await r.json();
+    const body = await r.json().catch(() => ({}));
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: "Saved. Genie and your MCP clients use this profile from now on." } : { ok: false, text: body.error?.message ?? "Couldn't save" });
+    if (r.ok) {
+      toast("Profile saved. Genie and your connected assistants use it from now on.");
+      router.refresh();
+    } else toast(body.error?.message ?? "Couldn't save", "error");
   }
 
   return (
-    <AuthShell
-      title="Your profile"
-      subtitle={
-        <>
-          Every tool call applies these rules in code.{" "}
-          <Link href="/" className="text-brand-ink underline">
-            Back to Genie
-          </Link>
-        </>
-      }
-    >
-      <form onSubmit={save} className="space-y-4">
-        <ProfileFields value={state} onChange={setState} />
-        {msg && <p className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</p>}
-        <button className="btn w-full" disabled={busy}>
-          {busy ? "Saving…" : "Save profile"}
-        </button>
-      </form>
-    </AuthShell>
+    <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="flex items-center gap-4">
+          <div className="grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-br from-brand to-brand-2 font-display text-2xl font-extrabold uppercase text-white shadow-lg">
+            {(profile.name || profile.email || "?").slice(0, 1)}
+          </div>
+          <div>
+            <h1 className="font-display text-3xl font-extrabold">Your food profile</h1>
+            <p className="text-sm text-muted">{profile.email}</p>
+          </div>
+        </div>
+        <div className="mt-6 rounded-3xl bg-veg/10 p-4 text-sm text-emerald-900 ring-1 ring-veg/20">
+          🛡 These rules are checked by Twiggy&apos;s servers on every search, cart change and order: in this app, in Genie, and in Claude or ChatGPT.
+        </div>
+        <form onSubmit={save} className="card mt-6 space-y-6 p-6 md:p-8">
+          <ProfileFields value={state} onChange={setState} />
+          <button className="btn w-full py-3 text-base" disabled={busy}>
+            {busy ? "Saving…" : "Save profile"}
+          </button>
+        </form>
+      </motion.div>
+    </div>
   );
 }
