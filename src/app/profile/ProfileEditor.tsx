@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import ProfileFields, { toPayload, type ProfileState } from "@/components/ProfileFields";
 import type { Profile } from "@/components/types";
+import { ThemePicker } from "@/components/ui/Theme";
 import { useToast } from "@/components/ui/Toast";
 
 export default function ProfileEditor({ profile }: { profile: Profile }) {
@@ -44,11 +45,17 @@ export default function ProfileEditor({ profile }: { profile: Profile }) {
             <p className="text-sm text-muted">{profile.email}</p>
           </div>
         </div>
-        <div className="mt-6 rounded-3xl bg-veg/10 p-4 text-sm text-emerald-900 ring-1 ring-veg/20">
+        <div className="mt-6 rounded-3xl bg-veg/10 p-4 text-sm text-ok-fg ring-1 ring-veg/20">
           🛡 These rules are checked by Twiggy&apos;s servers on every search, cart change and order: in this app, in Genie, and in Claude or ChatGPT.
         </div>
         <form onSubmit={save} className="card mt-6 space-y-6 p-6 md:p-8">
           <ProfileFields value={state} onChange={setState} />
+          <div>
+            <div className="mb-2 text-sm font-semibold">Appearance</div>
+            <div className="max-w-xs">
+              <ThemePicker />
+            </div>
+          </div>
           <button className="btn w-full py-3 text-base" disabled={busy}>
             {busy ? "Saving…" : "Save profile"}
           </button>

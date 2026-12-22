@@ -145,7 +145,7 @@ export default function Checkout() {
             </div>
 
             {step === "reconfirm" || (preview.requires_reconfirmation && step !== "placing") ? (
-              <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+              <div className="mt-4 rounded-2xl bg-warn p-4 text-sm text-warn-fg ring-1 ring-warn-line">
                 <div className="font-semibold">Big order: please confirm twice</div>
                 <div className="mt-0.5 text-xs">{preview.reconfirmation_reason}. Genie and the app always ask again above ₹2,000.</div>
               </div>

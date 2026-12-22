@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import CursorFx from "@/components/fx/CursorFx";
 import { ToastProvider } from "@/components/ui/Toast";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
@@ -13,11 +14,22 @@ export const metadata: Metadata = {
   description: "Tell Genie what you're craving. It respects your diet and allergies, finds the food, and asks before it orders.",
 };
 
-export const viewport: Viewport = { themeColor: "#fff8f0", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fff8f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#110b07" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}>
+    // suppressHydrationWarning: the theme script adds the "dark" class before React hydrates.
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <ToastProvider>
           {children}

@@ -90,7 +90,7 @@ export default function SignupPage() {
                   </button>
                 </div>
               </label>
-              {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-nonveg">{error}</p>}
+              {error && <p className="rounded-xl bg-err px-3 py-2 text-sm text-nonveg">{error}</p>}
               <button className="btn w-full py-3 text-base" data-cursor="Next">
                 Continue →
               </button>
@@ -98,7 +98,7 @@ export default function SignupPage() {
           ) : (
             <motion.div key="2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-6">
               <ProfileFields value={profile} onChange={setProfile} />
-              {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-nonveg">{error}</p>}
+              {error && <p className="rounded-xl bg-err px-3 py-2 text-sm text-nonveg">{error}</p>}
               <div className="flex gap-2">
                 <button type="button" className="btn-ghost" onClick={() => setStep(1)}>
                   ← Back

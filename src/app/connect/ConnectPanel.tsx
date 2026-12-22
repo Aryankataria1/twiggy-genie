@@ -88,7 +88,7 @@ export default function ConnectPanel() {
               </motion.div>
             ) : (
               <motion.div key="b" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-                <div className="rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-200">This key is shown only once. Copy it now.</div>
+                <div className="rounded-2xl bg-warn p-3 text-xs text-warn-fg ring-1 ring-warn-line">This key is shown only once. Copy it now.</div>
                 <CopyBlock label="MCP endpoint" value={url} />
                 <CopyBlock label="Bearer token" value={token} />
                 <CopyBlock label="Claude Desktop config" value={config} small />

@@ -39,7 +39,7 @@ function summarizeOutput(name: string, out: ToolOutput): string {
     case "update_cart_item":
     case "view_cart": {
       const c = (d.cart ?? d) as Record<string, unknown>;
-      return `${c.item_count} items · ₹${c.total}`;
+      return `${c.item_count} ${c.item_count === 1 ? "item" : "items"} · ₹${c.total}`;
     }
     case "preview_order":
       return `₹${d.total}${d.requires_reconfirmation ? " · needs a 2nd yes" : ""}`;
@@ -70,7 +70,7 @@ export default function ToolTrace({ name, state, input, output }: { name: string
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={`group flex max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-left transition ${
-          blocked ? "border-amber-300 bg-amber-50 text-amber-900" : errored ? "border-red-200 bg-red-50 text-nonveg" : "border-line bg-surface hover:border-brand/40"
+          blocked ? "border-warn-line bg-warn text-warn-fg" : errored ? "border-err-line bg-err text-nonveg" : "border-line bg-surface hover:border-brand/40"
         }`}
         title="Show the tool call"
       >

@@ -117,7 +117,7 @@ function Card({ order, live, highlight, onCancelled }: { order: OrderData; live?
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-veg" /> LIVE
           </span>
         ) : (
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${status === "CANCELLED" ? "bg-red-50 text-nonveg" : "bg-surface-2 text-muted"}`}>
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${status === "CANCELLED" ? "bg-err text-nonveg" : "bg-surface-2 text-muted"}`}>
             {status === "CANCELLED" ? "Cancelled" : status === "DELIVERED" ? "Delivered" : status}
           </span>
         )}

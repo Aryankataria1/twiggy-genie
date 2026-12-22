@@ -54,7 +54,7 @@ export function RestaurantCard({ r, index = 0 }: { r: RestaurantLite; index?: nu
             <div className="absolute right-3 top-3 flex gap-1.5">
               {!r.is_open && <span className="rounded-full bg-night/90 px-2.5 py-1 text-[11px] font-bold text-white">Closed now</span>}
               {r.fastest_eta_minutes !== undefined && r.is_open && (
-                <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-foreground backdrop-blur">🛵 {r.fastest_eta_minutes} min</span>
+                <span className="rounded-full bg-surface/90 px-2.5 py-1 text-[11px] font-bold text-foreground backdrop-blur">🛵 {r.fastest_eta_minutes} min</span>
               )}
             </div>
           </div>
@@ -130,7 +130,7 @@ export function DishTile({ d, restaurant, restaurantId }: { d: DishLite; restaur
     >
       <div className="relative">
         <FoodImg name={d.name} width={420} className="aspect-[4/3]" />
-        <span className="absolute left-2 top-2 rounded-md bg-white/90 p-1">
+        <span className="absolute left-2 top-2 rounded-md bg-surface/90 p-1">
           <VegMark type={d.veg_type} size={12} />
         </span>
         <span className="absolute right-2 top-2">

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode follows a .dark class on <html> (set before paint by the script in layout.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #fff8f0;
   --foreground: #1b130e;
@@ -15,6 +18,40 @@
   --nonveg: #dc2626;
   --egg: #e8930c;
   --ring: rgb(255 90 31 / 0.35);
+  /* notices */
+  --warn: #fff7e6;
+  --warn-fg: #7a4a00;
+  --warn-line: #fcd9a0;
+  --err: #fef2f2;
+  --err-line: #fecaca;
+  --ok-fg: #065f46;
+  --skeleton-hi: #ffffff;
+  color-scheme: light;
+}
+
+html.dark {
+  --background: #110b07;
+  --foreground: #f7ede5;
+  --surface: #1b130e;
+  --surface-2: #261b14;
+  --line: #34271e;
+  --muted: #a8968a;
+  --brand: #ff6a30;
+  --brand-2: #ffb33d;
+  --brand-ink: #ff8b5e;
+  --night: #22170f;
+  --veg: #22c55e;
+  --nonveg: #f87171;
+  --egg: #f5a524;
+  --ring: rgb(255 106 48 / 0.45);
+  --warn: #2a1f0c;
+  --warn-fg: #fcd38a;
+  --warn-line: #5c4413;
+  --err: #2a1212;
+  --err-line: #5c2020;
+  --ok-fg: #86efac;
+  --skeleton-hi: #33261d;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -31,6 +68,12 @@
   --color-veg: var(--veg);
   --color-nonveg: var(--nonveg);
   --color-egg: var(--egg);
+  --color-warn: var(--warn);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-line: var(--warn-line);
+  --color-err: var(--err);
+  --color-err-line: var(--err-line);
+  --color-ok-fg: var(--ok-fg);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
   --font-mono: var(--font-geist-mono);
@@ -64,6 +107,14 @@
 html {
   scroll-behavior: smooth;
 }
+/* Smooth colour change when the theme is toggled (class added only during the switch). */
+html.theme-switching,
+html.theme-switching * {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease !important;
+}
 body {
   background: var(--background);
   color: var(--foreground);
@@ -83,13 +134,13 @@ body {
     @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none transition placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15;
   }
   .btn {
-    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgb(255_90_31/0.7)] transition hover:bg-brand-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none;
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgb(255_90_31/0.7)] transition hover:bg-brand-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none;
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-foreground transition hover:border-brand/40 hover:bg-surface-2 active:scale-[0.97];
   }
   .btn-dark {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-night px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-black active:scale-[0.97];
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-night px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-black active:scale-[0.97] dark:ring-1 dark:ring-line dark:hover:bg-line;
   }
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium whitespace-nowrap transition hover:border-brand/40;
@@ -101,10 +152,10 @@ body {
     @apply rounded-3xl border border-line bg-surface;
   }
   .glass {
-    @apply border border-white/60 bg-white/70 backdrop-blur-xl;
+    @apply border border-line/60 bg-surface/70 backdrop-blur-xl;
   }
   .skeleton {
-    background: linear-gradient(90deg, var(--surface-2) 0%, #fff 50%, var(--surface-2) 100%);
+    background: linear-gradient(90deg, var(--surface-2) 0%, var(--skeleton-hi) 50%, var(--surface-2) 100%);
     background-size: 200% 100%;
     @apply animate-shimmer;
   }

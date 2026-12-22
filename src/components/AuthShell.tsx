@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { FoodImg, Logo } from "./ui/Food";
+import { ThemeToggle } from "./ui/Theme";
 
 const COLLAGE = ["Masala Dosa", "Butter Chicken", "Pani Puri", "Rasmalai", "Veg Thali (Coastal)", "Chole Bhature", "Pav Bhaji", "Kung Pao Chicken", "Gulab Jamun"];
 
@@ -38,6 +39,9 @@ export default function AuthShell({ title, subtitle, children }: { title: string
       {/* Form */}
       <div className="relative flex items-center justify-center p-5 sm:p-10">
         <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-brand-2/20 blur-3xl" />
+        <div className="absolute right-5 top-5 z-10">
+          <ThemeToggle />
+        </div>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="relative w-full max-w-md">
           <Link href="/" className="mb-10 inline-block">
             <Logo />

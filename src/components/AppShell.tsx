@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import CartDrawer from "./cart/CartDrawer";
 import { CartProvider, useCart } from "./cart/CartContext";
 import Checkout from "./cart/Checkout";
+import { ThemePicker, ThemeToggle } from "./ui/Theme";
 import { Logo } from "./ui/Food";
 import type { Profile } from "./types";
 
@@ -58,7 +59,7 @@ function Shell({ profile, children, bare }: { profile: Profile; children: ReactN
               const on = isActive(path, n.href);
               return (
                 <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "text-white" : "text-muted hover:text-foreground"}`}>
-                  {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-night" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
+                  {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-night dark:ring-1 dark:ring-line" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                   <span className="relative">
                     {n.icon} {n.label}
                   </span>
@@ -74,6 +75,7 @@ function Shell({ profile, children, bare }: { profile: Profile; children: ReactN
               {profile.allergens.length > 0 && <span className="text-muted">· no {profile.allergens.join(", ").replace("_", " ")}</span>}
               <span className="text-muted">· 📍 {profile.city}</span>
             </Link>
+            <ThemeToggle />
             <motion.button
               data-cursor={count ? "Cart" : undefined}
               onClick={() => setOpen(true)}
@@ -111,6 +113,9 @@ function Shell({ profile, children, bare }: { profile: Profile; children: ReactN
                     className="absolute right-0 top-12 w-56 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-xl"
                   >
                     <div className="px-3 py-2 text-xs text-muted">{profile.email}</div>
+                    <div className="px-1.5 pb-1.5">
+                      <ThemePicker />
+                    </div>
                     <MenuLink href="/profile" onClick={() => setMenu(false)}>
                       🙂 Food profile
                     </MenuLink>
@@ -120,7 +125,7 @@ function Shell({ profile, children, bare }: { profile: Profile; children: ReactN
                     <MenuLink href="/connect" onClick={() => setMenu(false)}>
                       🔌 Connect Claude / ChatGPT
                     </MenuLink>
-                    <button onClick={logout} className="w-full rounded-xl px-3 py-2 text-left text-sm text-nonveg transition hover:bg-red-50">
+                    <button onClick={logout} className="w-full rounded-xl px-3 py-2 text-left text-sm text-nonveg transition hover:bg-err">
                       ↩ Log out
                     </button>
                   </motion.div>

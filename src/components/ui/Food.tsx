@@ -60,7 +60,7 @@ export function VegMark({ type, size = 14 }: { type: string; size?: number }) {
       role="img"
       aria-label={label}
       title={label}
-      className="inline-grid shrink-0 place-items-center rounded-[3px] border-[1.5px] bg-white"
+      className="inline-grid shrink-0 place-items-center rounded-[3px] border-[1.5px] bg-white dark:bg-surface"
       style={{ width: size, height: size, borderColor: color }}
     >
       {type === "nonveg" ? (

@@ -85,7 +85,7 @@ export default function CartDrawer() {
                 </AnimatePresence>
               </ul>
               {cart.warnings.length > 0 && (
-                <div className="space-y-1 rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-200">
+                <div className="space-y-1 rounded-2xl bg-warn p-3 text-xs text-warn-fg ring-1 ring-warn-line">
                   {cart.warnings.map((w) => (
                     <div key={w}>⚠️ {w}</div>
                   ))}

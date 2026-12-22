@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from
 import { useEffect, useState } from "react";
 import { Magnetic, Reveal, Tilt } from "../fx/Motion";
 import { FoodImg, Logo, Rating, VegMark } from "../ui/Food";
+import { ThemeToggle } from "../ui/Theme";
 
 const ORBIT = [
   { dish: "Masala Dosa", x: "45%", y: "3%", r: -8, s: 120, depth: 30 },
@@ -54,12 +55,13 @@ export default function Landing() {
 
         <header className="relative z-20 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 md:px-8">
           <Logo light />
-          <div className="flex items-center gap-2">
-            <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-white/80 transition hover:text-white">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle onDark />
+            <Link href="/login" className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-white/80 sm:px-4 transition hover:text-white">
               Log in
             </Link>
             <Magnetic>
-              <Link href="/signup" className="btn" data-cursor="Hi!">
+              <Link href="/signup" className="btn px-4 sm:px-5" data-cursor="Hi!">
                 Get started
               </Link>
             </Magnetic>
@@ -198,7 +200,7 @@ export default function Landing() {
                   <div className="flex items-center gap-2">
                     <VegMark type="veg" />
                     <span className="font-semibold">Peanut Chikki</span>
-                    <span className="ml-auto rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-nonveg ring-1 ring-red-200">🛡 Blocked</span>
+                    <span className="ml-auto rounded-full bg-err px-2.5 py-1 text-xs font-bold text-nonveg ring-1 ring-err-line">🛡 Blocked</span>
                   </div>
                   <div className="rounded-2xl bg-night p-4 font-mono text-xs leading-relaxed text-white/80">
                     <span className="text-brand-2">add_to_cart</span>(D0156)

@@ -106,7 +106,7 @@ export default function ProfileFields({ value, onChange }: { value: ProfileState
                 key={a.v}
                 whileTap={{ scale: 0.92 }}
                 onClick={() => set("allergens", on ? value.allergens.filter((x) => x !== a.v) : [...value.allergens, a.v])}
-                className={`chip text-sm ${on ? "border-nonveg bg-red-50 text-nonveg line-through decoration-2" : ""}`}
+                className={`chip text-sm ${on ? "border-nonveg bg-err text-nonveg line-through decoration-2" : ""}`}
               >
                 {a.e} {a.l}
               </motion.button>

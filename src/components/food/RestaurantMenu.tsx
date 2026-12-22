@@ -109,7 +109,7 @@ export default function RestaurantMenu({ id }: { id: string }) {
           <div className="-mt-5 relative rounded-3xl border border-line bg-surface p-4 text-sm text-muted shadow-sm">
             {r.description}
             {r.description_flagged && (
-              <div className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
+              <div className="mt-2 rounded-xl bg-warn px-3 py-2 text-xs text-warn-fg ring-1 ring-warn-line">
                 🛡 We removed text from this restaurant&apos;s description that tried to give instructions to AI assistants. Restaurant data can&apos;t control Genie.
               </div>
             )}

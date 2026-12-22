@@ -125,7 +125,7 @@ export default function Explore({ profile }: { profile: Profile }) {
                 setLoading(true);
               }}
               placeholder="Search biryani, dosa, paneer…"
-              className="w-full rounded-full border border-white/10 bg-white py-4 pl-12 pr-4 text-base text-foreground shadow-xl outline-none ring-brand/40 transition focus:ring-4"
+              className="w-full rounded-full border border-white/10 bg-surface py-4 pl-12 pr-4 text-base text-foreground shadow-xl outline-none ring-brand/40 transition focus:ring-4"
               aria-label="Search dishes and restaurants"
             />
           </div>

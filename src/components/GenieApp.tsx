@@ -154,7 +154,7 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden md:rounded-[32px] md:border md:border-line md:bg-surface/60 md:shadow-[0_30px_80px_-40px_rgb(120_60_20/0.35)]">
         <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-6 md:px-8">
           {!llmReady && (
-            <div className="mb-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+            <div className="mb-4 rounded-2xl bg-warn p-3 text-sm text-warn-fg ring-1 ring-warn-line">
               Genie&apos;s AI key isn&apos;t configured on this server. You can still browse and order from <a className="underline" href="/explore">Explore</a>.
             </div>
           )}
@@ -173,7 +173,7 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
               ))}
               {status === "submitted" && <Thinking />}
               {error && (
-                <div className="rounded-2xl bg-red-50 p-4 text-sm text-nonveg ring-1 ring-red-200">
+                <div className="rounded-2xl bg-err p-4 text-sm text-nonveg ring-1 ring-err-line">
                   {/quota|busy|429/i.test(error.message)
                     ? "Genie is getting a lot of requests right now. Please try again in a minute, or browse in Explore."
                     : error.message || "Something went wrong. Please try again."}
@@ -280,7 +280,7 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
         <div className="rounded-[28px] border border-line bg-surface p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-bold">Live cart</h2>
-            {cart && cart.item_count > 0 && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold">{cart.item_count} items</span>}
+            {cart && cart.item_count > 0 && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold">{cart.item_count} {cart.item_count === 1 ? "item" : "items"}</span>}
           </div>
           {!cart || cart.items.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted">
@@ -309,7 +309,7 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
               </ul>
               <div className="mt-4 flex items-end justify-between border-t border-dashed border-line pt-3">
                 <span className="text-sm text-muted">Total {cart.eta_minutes ? `· 🛵 ${cart.eta_minutes} min` : ""}</span>
-                <motion.span key={cart.total} initial={{ scale: 1.2, color: "#ff5a1f" }} animate={{ scale: 1, color: "#1b130e" }} className="font-display text-2xl font-extrabold tabular-nums">
+                <motion.span key={cart.total} initial={{ scale: 1.25, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }} className="font-display text-foreground text-2xl font-extrabold tabular-nums">
                   ₹{cart.total}
                 </motion.span>
               </div>
@@ -518,7 +518,7 @@ function Receipt({ data, onYes }: { data: ReceiptData | null; onYes?: () => void
           <span className="font-display text-xl font-extrabold">₹{data.total}</span>
         </div>
         <div className="mt-1 truncate text-xs text-muted">📍 {data.delivery_address}</div>
-        {data.requires_reconfirmation && <div className="mt-2 rounded-xl bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">Big order: Genie will ask you twice.</div>}
+        {data.requires_reconfirmation && <div className="mt-2 rounded-xl bg-warn px-2.5 py-1.5 text-xs text-warn-fg">Big order: Genie will ask you twice.</div>}
       </div>
       {onYes && (
         <div className="px-4 pb-4">

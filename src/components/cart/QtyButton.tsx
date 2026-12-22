@@ -34,7 +34,7 @@ export default function QtyButton({ dishId, name, disabled, reason, size = "md" 
               e.stopPropagation();
               void add(dishId, name);
             }}
-            className={`inline-flex ${h} w-full items-center justify-center gap-1 rounded-full border-2 border-brand bg-white px-4 font-bold tracking-wide text-brand shadow-sm transition hover:bg-brand hover:text-white disabled:opacity-60`}
+            className={`inline-flex ${h} w-full items-center justify-center gap-1 rounded-full border-2 border-brand bg-surface px-4 font-bold tracking-wide text-brand shadow-sm transition hover:bg-brand hover:text-white disabled:opacity-60`}
           >
             {busy ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent" /> : "ADD"}
             {!busy && <span className="text-base leading-none">+</span>}
