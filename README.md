@@ -10,7 +10,8 @@ Three pieces in one Next.js app:
 | **Twiggy MCP server**: remote Streamable HTTP, bearer token per user | `/mcp`, `src/lib/mcp` |
 | **Genie**: web agent with streaming chat, visible tool calls, live cart panel, live order tracking | `/`, `src/components`, `src/lib/agent` |
 
-Live: `https://<your-deployment>` · MCP: `https://<your-deployment>/mcp`
+**Live:** https://twiggy-genie-dun.vercel.app · **MCP endpoint:** `https://twiggy-genie-dun.vercel.app/mcp`
+(Vercel, Singapore region · Neon Postgres, Singapore)
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design, and the reasoning behind the
 confirmation id and the ask-vs-act policy.
@@ -20,7 +21,7 @@ confirmation id and the ask-vs-act policy.
 ## Get a test token (for the automated tests)
 
 ```bash
-curl -X POST https://<your-deployment>/api/eval/token \
+curl -X POST https://twiggy-genie-dun.vercel.app/api/eval/token \
   -H 'content-type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # → {"token":"twe_…","user_id":"…","profile":{…}}
@@ -61,7 +62,7 @@ as `isError: true` with `{ok:false, error:{code, message}}`.
   "mcpServers": {
     "twiggy": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://<your-deployment>/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
+      "args": ["-y", "mcp-remote", "https://twiggy-genie-dun.vercel.app/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
       "env": { "TWIGGY_AUTH": "Bearer <token>" }
     }
   }
