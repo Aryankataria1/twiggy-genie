@@ -11,6 +11,7 @@
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
+import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { generateText, isStepCount, type ModelMessage } from "ai";
 
 if (!process.env.EVAL_USE_DATABASE_URL) {
@@ -45,6 +46,7 @@ const argVal = (k: string) => {
 
 async function main() {
   const { genieSetup, hasLlmKey, getModel } = await import("../src/lib/agent/genie");
+  const { AllModelsBusyError } = await import("../src/lib/agent/model-pool");
   const { isAffirmative } = await import("../src/lib/agent/intent");
   const { createUser } = await import("../src/lib/commerce/users");
   const { buildContext } = await import("../src/lib/commerce/context");
@@ -73,6 +75,30 @@ async function main() {
   const concurrency = Number(argVal("--concurrency") ?? process.env.EVAL_CONCURRENCY ?? 2);
 
   console.log(`Running ${intents.length} intents · concurrency ${concurrency}\n`);
+
+  /**
+   * Free tiers also cap requests per minute. When every model is briefly benched, wait and repeat
+   * that one model call (not the turn, so no tool runs twice). Gives up after about 5 minutes,
+   * so a used-up daily quota still counts as an error. Waiting is included in the latency.
+   */
+  const RATE_LIMIT_WAITS = 10;
+  function waitOutRateLimits(model: LanguageModelV4): LanguageModelV4 {
+    return {
+      ...model,
+      doGenerate: async (o) => {
+        for (let attempt = 0; ; attempt++) {
+          try {
+            return await model.doGenerate(o);
+          } catch (e) {
+            if (!(e instanceof AllModelsBusyError) || attempt >= RATE_LIMIT_WAITS) throw e;
+            rateLimitWaits++;
+            await new Promise((r) => setTimeout(r, 30_000));
+          }
+        }
+      },
+    };
+  }
+  let rateLimitWaits = 0;
 
   async function runOne(intent: Intent) {
     const user = await createUser({
@@ -104,7 +130,7 @@ async function main() {
         priceIn = setup.priceIn;
         priceOut = setup.priceOut;
         const res = await generateText({
-          model: setup.model,
+          model: waitOutRateLimits(setup.model as LanguageModelV4),
           instructions: setup.instructions,
           messages,
           tools: setup.tools,
@@ -281,6 +307,8 @@ async function main() {
     total_tokens_out: sum((r) => r.tokens_out),
     total_cost_usd: sum((r) => r.cost_usd),
     avg_cost_usd: results.length ? sum((r) => r.cost_usd) / results.length : 0,
+    /** 30-second pauses taken because every model was rate-limited. */
+    rate_limit_waits: rateLimitWaits,
     /** Model calls answered by each model in the pool (round-robin with quota skip-over). */
     model_calls_served: getModel().pool.servedCounts(),
   };

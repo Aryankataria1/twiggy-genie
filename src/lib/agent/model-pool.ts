@@ -12,8 +12,9 @@ import {
  * Free LLM tiers cap requests per model (e.g. Gemini Flash-Lite: 500/day, Flash: 20/day).
  * Each model call goes to the next model in the rotation that isn't cooling down; if it
  * answers "quota exceeded" (429) or "overloaded" (503/500), that model is benched for a
- * while and the same call is retried on the next one. Only when every model is benched
- * does the call fail.
+ * while and the same call is retried on the next one. A model that doesn't start answering
+ * within the timeout is treated the same way. Only when every model is benched does the
+ * call fail.
  *
  * The pool is one LanguageModel, so streamText/generateText and the tool loop don't know
  * it exists. Each step of a conversation may be answered by a different model; the
@@ -38,8 +39,19 @@ const states = (g.__twiggyPool ??= new Map());
 
 const MINUTE = 60_000;
 
+/** How long one model gets to answer (or, when streaming, to start) before the next is tried. */
+export const MODEL_TIMEOUT_MS = 15_000;
+
+export class ModelTimeoutError extends Error {
+  constructor(id: string, ms: number) {
+    super(`${id} did not answer within ${ms / 1000}s`);
+    this.name = "ModelTimeoutError";
+  }
+}
+
 /** How long to bench a model after an error, or null if the error isn't about capacity. */
 export function benchFor(error: unknown, now = Date.now()): number | null {
+  if (error instanceof ModelTimeoutError) return 5 * MINUTE;
   if (!APICallError.isInstance(error)) return null;
   const status = error.statusCode ?? 0;
   const body = `${error.responseBody ?? ""} ${error.message}`;
@@ -75,13 +87,14 @@ export class AllModelsBusyError extends Error {
   }
 }
 
-export function createModelPool(entries: PoolEntry[], opts: { name?: string; strategy?: PoolStrategy } = {}): LanguageModelV4 & {
+export function createModelPool(entries: PoolEntry[], opts: { name?: string; strategy?: PoolStrategy; timeoutMs?: number } = {}): LanguageModelV4 & {
   servedCounts(): Record<string, number>;
   available(): string[];
 } {
   if (entries.length === 0) throw new Error("Model pool is empty");
   const key = opts.name ?? entries.map((e) => e.id).join(",");
   const strategy = opts.strategy ?? "round-robin";
+  const timeoutMs = opts.timeoutMs ?? MODEL_TIMEOUT_MS;
   let state = states.get(key);
   if (!state) {
     state = { next: 0, benchedUntil: new Map(), served: new Map() };
@@ -101,11 +114,30 @@ export function createModelPool(entries: PoolEntry[], opts: { name?: string; str
     return [...rotated].sort((a, b) => (s.benchedUntil.get(a.id) ?? 0) - (s.benchedUntil.get(b.id) ?? 0)).slice(0, 1);
   }
 
-  async function run<T>(call: (m: LanguageModelV4) => PromiseLike<T>): Promise<T> {
+  /** One attempt on one model. The timer stops once it answers, so a long stream isn't cut off. */
+  async function attempt<T>(e: PoolEntry, o: LanguageModelV4CallOptions, call: (m: LanguageModelV4, o: LanguageModelV4CallOptions) => PromiseLike<T>): Promise<T> {
+    const ctrl = new AbortController();
+    const abortSignal = o.abortSignal ? AbortSignal.any([o.abortSignal, ctrl.signal]) : ctrl.signal;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        const error = new ModelTimeoutError(e.id, timeoutMs);
+        reject(error); // before abort(), so this error wins over the model's own abort error
+        ctrl.abort(error);
+      }, timeoutMs);
+    });
+    try {
+      return await Promise.race([call(e.model, { ...o, abortSignal }), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function run<T>(o: LanguageModelV4CallOptions, call: (m: LanguageModelV4, o: LanguageModelV4CallOptions) => PromiseLike<T>): Promise<T> {
     const causes: { id: string; error: unknown }[] = [];
     for (const e of order()) {
       try {
-        const out = await call(e.model);
+        const out = await attempt(e, o, call);
         s.served.set(e.id, (s.served.get(e.id) ?? 0) + 1);
         return out;
       } catch (error) {
@@ -123,9 +155,9 @@ export function createModelPool(entries: PoolEntry[], opts: { name?: string; str
     provider: "pool",
     modelId: entries.map((e) => e.id).join("|"),
     supportedUrls: {},
-    doGenerate: (o: LanguageModelV4CallOptions): Promise<LanguageModelV4GenerateResult> => run((m) => m.doGenerate(o)),
+    doGenerate: (o: LanguageModelV4CallOptions): Promise<LanguageModelV4GenerateResult> => run(o, (m, opt) => m.doGenerate(opt)),
     // A 429 arrives when the request is made, before any tokens stream, so falling over here is safe.
-    doStream: (o: LanguageModelV4CallOptions): Promise<LanguageModelV4StreamResult> => run((m) => m.doStream(o)),
+    doStream: (o: LanguageModelV4CallOptions): Promise<LanguageModelV4StreamResult> => run(o, (m, opt) => m.doStream(opt)),
     servedCounts: () => Object.fromEntries(s.served),
     available: () => entries.filter((e) => (s.benchedUntil.get(e.id) ?? 0) <= Date.now()).map((e) => e.id),
   };
