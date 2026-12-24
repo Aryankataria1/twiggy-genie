@@ -24,7 +24,6 @@ export default function QtyButton({ dishId, name, disabled, reason, size = "md" 
         {qty === 0 ? (
           <motion.button
             key="add"
-            data-cursor="Add"
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}

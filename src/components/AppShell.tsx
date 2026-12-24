@@ -77,7 +77,6 @@ function Shell({ profile, children, bare }: { profile: Profile; children: ReactN
             </Link>
             <ThemeToggle />
             <motion.button
-              data-cursor={count ? "Cart" : undefined}
               onClick={() => setOpen(true)}
               whileTap={{ scale: 0.92 }}
               className="relative flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgb(255_90_31/0.9)]"

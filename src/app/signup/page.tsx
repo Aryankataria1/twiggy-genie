@@ -91,7 +91,7 @@ export default function SignupPage() {
                 </div>
               </label>
               {error && <p className="rounded-xl bg-err px-3 py-2 text-sm text-nonveg">{error}</p>}
-              <button className="btn w-full py-3 text-base" data-cursor="Next">
+              <button className="btn w-full py-3 text-base">
                 Continue →
               </button>
             </motion.div>
@@ -103,7 +103,7 @@ export default function SignupPage() {
                 <button type="button" className="btn-ghost" onClick={() => setStep(1)}>
                   ← Back
                 </button>
-                <button className="btn flex-1 py-3 text-base" disabled={busy} data-cursor="Yum">
+                <button className="btn flex-1 py-3 text-base" disabled={busy}>
                   {busy ? "Setting up…" : "Start ordering ✨"}
                 </button>
               </div>

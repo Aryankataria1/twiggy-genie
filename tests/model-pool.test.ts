@@ -1,6 +1,7 @@
 import { APICallError, type LanguageModelV4 } from "@ai-sdk/provider";
 import { describe, expect, it } from "vitest";
-import { AllModelsBusyError, benchFor, createModelPool } from "@/lib/agent/model-pool";
+import { googleKeys } from "@/lib/agent/genie";
+import { AllModelsBusyError, benchFor, createModelPool, MODEL_TIMEOUT_MS, planRotation } from "@/lib/agent/model-pool";
 
 function apiError(statusCode: number, body = "") {
   return new APICallError({ message: `HTTP ${statusCode}`, url: "https://x", requestBodyValues: {}, statusCode, responseBody: body });
@@ -105,6 +106,36 @@ describe("model pool", () => {
     await expect(p).rejects.toThrow("user left");
     expect(b.calls.n).toBe(0);
     expect(pool.available()).toEqual(["a", "b"]);
+  });
+
+  it("rotates 3 keys over 4 models: every pair once, and each step changes both", () => {
+    const plan = planRotation(["m1", "m2", "m3", "m4"], 3);
+    expect(new Set(plan.map((p) => `${p.model}/${p.key}`)).size).toBe(12);
+    plan.forEach((p, i) => {
+      const next = plan[(i + 1) % plan.length];
+      expect(next.key).not.toBe(p.key);
+      expect(next.model).not.toBe(p.model);
+    });
+  });
+
+  it("keeps the plain model order with one key, and adds non-Gemini models once", () => {
+    expect(planRotation(["m1", "m2"], 1).map((p) => p.model)).toEqual(["m1", "m2"]);
+    const isGemini = (m: string) => m !== "groq";
+    expect(planRotation(["m1", "groq"], 3, isGemini).filter((p) => p.model === "groq")).toHaveLength(1);
+    expect(planRotation(["m1", "groq"], 0, isGemini).map((p) => p.model)).toEqual(["groq"]);
+  });
+
+  it("reads up to three keys, ignoring blank and repeated ones", () => {
+    expect(googleKeys({ GOOGLE_GENERATIVE_AI_API_KEY: "a", GOOGLE_GENERATIVE_AI_API_KEY_2: " b ", GOOGLE_GENERATIVE_AI_API_KEY_3: "c" })).toEqual(["a", "b", "c"]);
+    expect(googleKeys({ GOOGLE_GENERATIVE_AI_API_KEY: "a", GOOGLE_GENERATIVE_AI_API_KEY_2: "", GOOGLE_GENERATIVE_AI_API_KEY_3: "a" })).toEqual(["a"]);
+  });
+
+  it("moves on after 10 seconds, and skips an invalid key instead of failing", async () => {
+    expect(MODEL_TIMEOUT_MS).toBe(10_000);
+    const bad = fake("bad", () => apiError(400, '{"reason":"API_KEY_INVALID"}'));
+    const pool = createModelPool([bad, fake("b")], { name: name() });
+    expect((await gen(pool)).text).toBe("b");
+    expect(pool.available()).toEqual(["b"]);
   });
 
   it("benches daily quotas until Pacific midnight and per-minute limits for a minute", () => {

@@ -90,7 +90,6 @@ export function ThemeToggle({ className = "", onDark = false }: { className?: st
       } ${className}`}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light mode" : "Dark mode"}
-      data-cursor={dark ? "Light" : "Dark"}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span

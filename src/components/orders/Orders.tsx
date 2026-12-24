@@ -137,7 +137,7 @@ function Card({ order, live, highlight, onCancelled }: { order: OrderData; live?
             Cancel order
           </button>
         )}
-        <button className="btn-ghost ml-auto" disabled={busy} onClick={reorder} data-cursor="Again">
+        <button className="btn-ghost ml-auto" disabled={busy} onClick={reorder}>
           🔁 Order again
         </button>
       </div>

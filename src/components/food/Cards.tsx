@@ -42,7 +42,6 @@ export function RestaurantCard({ r, index = 0 }: { r: RestaurantLite; index?: nu
       <Tilt max={5} className="h-full">
         <Link
           href={`/restaurants/${r.id}`}
-          data-cursor="Open"
           className={`spotlight group block h-full overflow-hidden rounded-[28px] border border-line bg-surface transition-shadow hover:shadow-[0_24px_60px_-24px_rgb(120_60_20/0.45)] ${r.is_open ? "" : "opacity-70 grayscale-[0.6]"}`}
         >
           <div className="relative">

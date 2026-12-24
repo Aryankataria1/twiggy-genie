@@ -26,6 +26,23 @@ export interface PoolEntry {
   model: LanguageModelV4;
 }
 
+/**
+ * Rotation order for several models and several API keys. Neighbours differ in model and, with
+ * two or more models, in key as well (except where a round wraps with an awkward count), so when
+ * one call hangs or hits a limit, the next attempt changes both. Every model/key pair appears once.
+ */
+export function planRotation<M>(models: M[], keyCount: number, usesKeys: (m: M) => boolean = () => true): { model: M; key: number }[] {
+  const plan: { model: M; key: number }[] = [];
+  for (let round = 0; round < Math.max(1, keyCount); round++) {
+    models.forEach((model, i) => {
+      if (usesKeys(model)) {
+        if (keyCount > 0) plan.push({ model, key: (i + round) % keyCount });
+      } else if (round === 0) plan.push({ model, key: 0 });
+    });
+  }
+  return plan;
+}
+
 export type PoolStrategy = "round-robin" | "fallback";
 
 interface PoolState {
@@ -40,7 +57,7 @@ const states = (g.__twiggyPool ??= new Map());
 const MINUTE = 60_000;
 
 /** How long one model gets to answer (or, when streaming, to start) before the next is tried. */
-export const MODEL_TIMEOUT_MS = 15_000;
+export const MODEL_TIMEOUT_MS = 10_000;
 
 export class ModelTimeoutError extends Error {
   constructor(id: string, ms: number) {
@@ -55,6 +72,8 @@ export function benchFor(error: unknown, now = Date.now()): number | null {
   if (!APICallError.isInstance(error)) return null;
   const status = error.statusCode ?? 0;
   const body = `${error.responseBody ?? ""} ${error.message}`;
+  // A mistyped or revoked key (Gemini answers 400, others 401) must not break the other keys.
+  if (status === 401 || (status === 400 && /API_KEY_INVALID|API key not valid|API key expired/i.test(body))) return msUntilPacificMidnight(now);
   if (status === 429) {
     // Daily quotas reset at midnight US Pacific; per-minute ones in about a minute.
     if (/per\s*day|PerDay/i.test(body)) return msUntilPacificMidnight(now);

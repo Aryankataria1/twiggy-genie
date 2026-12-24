@@ -81,7 +81,7 @@ export default function ConnectPanel() {
             {!token ? (
               <motion.div key="a" exit={{ opacity: 0 }} className="text-center">
                 <div className="text-5xl">🔌</div>
-                <button className="btn mt-4 px-7 py-3 text-base" onClick={create} disabled={busy} data-cursor="Key">
+                <button className="btn mt-4 px-7 py-3 text-base" onClick={create} disabled={busy}>
                   {busy ? "Creating…" : "Create my connection key"}
                 </button>
                 <p className="mt-2 text-xs text-muted">Anyone with this key can order as you, so keep it private.</p>

@@ -61,7 +61,7 @@ export default function Landing() {
               Log in
             </Link>
             <Magnetic>
-              <Link href="/signup" className="btn px-4 sm:px-5" data-cursor="Hi!">
+              <Link href="/signup" className="btn px-4 sm:px-5">
                 Get started
               </Link>
             </Magnetic>
@@ -101,7 +101,7 @@ export default function Landing() {
             </motion.p>
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75 }} className="mt-8 flex flex-wrap items-center gap-3">
               <Magnetic strength={0.4}>
-                <Link href="/signup" className="btn px-7 py-3.5 text-base" data-cursor="Go">
+                <Link href="/signup" className="btn px-7 py-3.5 text-base">
                   Start ordering, it&apos;s free →
                 </Link>
               </Magnetic>
@@ -265,7 +265,7 @@ export default function Landing() {
           </h2>
           <div className="mt-8 flex justify-center">
             <Magnetic strength={0.4}>
-              <Link href="/signup" className="btn px-8 py-4 text-base" data-cursor="Yum">
+              <Link href="/signup" className="btn px-8 py-4 text-base">
                 Create your free account →
               </Link>
             </Magnetic>

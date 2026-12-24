@@ -191,7 +191,7 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
                   {awaitingYes ? (
                     <>
-                      <button className="btn shrink-0 py-2" onClick={() => send("Yes, place it")} data-cursor="Yes!">
+                      <button className="btn shrink-0 py-2" onClick={() => send("Yes, place it")}>
                         ✅ Yes, place it
                       </button>
                       <button className="chip shrink-0 py-2 text-sm" onClick={() => send("Make it two")}>
@@ -226,7 +226,6 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
                 onClick={toggleMic}
                 className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg transition ${listening ? "bg-brand text-white" : "bg-surface-2 hover:bg-line"}`}
                 aria-label={listening ? "Stop listening" : "Speak your order"}
-                data-cursor={listening ? "Stop" : "Talk"}
               >
                 {listening && <span className="absolute inset-0 animate-ping rounded-full bg-brand/40" />}
                 🎤
@@ -262,7 +261,7 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
                 </button>
               ) : (
                 <Magnetic strength={0.25}>
-                  <motion.button whileTap={{ scale: 0.9 }} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-lg text-white shadow-[0_8px_20px_-6px_rgb(255_90_31/0.9)] disabled:opacity-40 disabled:shadow-none" disabled={!input.trim()} aria-label="Send" data-cursor="Send">
+                  <motion.button whileTap={{ scale: 0.9 }} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-lg text-white shadow-[0_8px_20px_-6px_rgb(255_90_31/0.9)] disabled:opacity-40 disabled:shadow-none" disabled={!input.trim()} aria-label="Send">
                     ↑
                   </motion.button>
                 </Magnetic>
@@ -374,7 +373,6 @@ function EmptyState({ profile, onPick }: { profile: Profile; onPick: (t: string)
             whileHover={{ y: -3 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => onPick(s.text)}
-            data-cursor="Ask"
             className="spotlight group flex items-center gap-3 overflow-hidden rounded-3xl border border-line bg-surface p-2.5 text-left shadow-sm transition hover:border-brand/40 hover:shadow-lg"
           >
             <FoodImg name={s.dish} width={200} className="h-16 w-16 shrink-0 rounded-2xl transition duration-500 group-hover:scale-110" />
@@ -522,7 +520,7 @@ function Receipt({ data, onYes }: { data: ReceiptData | null; onYes?: () => void
       </div>
       {onYes && (
         <div className="px-4 pb-4">
-          <button className="btn w-full" onClick={onYes} data-cursor="Yes!">
+          <button className="btn w-full" onClick={onYes}>
             ✅ Yes, place it
           </button>
         </div>

@@ -52,7 +52,7 @@ export default function LoginPage() {
           </div>
         </label>
         {error && <p className="rounded-xl bg-err px-3 py-2 text-sm text-nonveg">{error}</p>}
-        <button className="btn w-full py-3 text-base" disabled={busy} data-cursor="Go">
+        <button className="btn w-full py-3 text-base" disabled={busy}>
           {busy ? "Logging in…" : "Log in"}
         </button>
       </form>

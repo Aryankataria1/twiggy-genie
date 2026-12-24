@@ -111,7 +111,6 @@ export default function CartDrawer() {
                 {cart.eta_minutes && <div className="rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold">🛵 ~{cart.eta_minutes} min</div>}
               </div>
               <button
-                data-cursor="Go"
                 className="btn w-full py-3.5 text-base"
                 disabled={cart.items.some((i) => !i.safe_for_you) || cart.restaurant?.is_open === false}
                 onClick={() => {

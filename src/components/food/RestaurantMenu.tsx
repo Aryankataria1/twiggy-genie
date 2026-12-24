@@ -178,7 +178,6 @@ export default function RestaurantMenu({ id }: { id: string }) {
           animate={{ y: 0 }}
           onClick={() => setOpen(true)}
           className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between rounded-full bg-veg px-6 py-3.5 font-semibold text-white shadow-2xl md:bottom-6"
-          data-cursor="Cart"
         >
           <span>
             {cart!.item_count} item{cart!.item_count === 1 ? "" : "s"} · ₹{cart!.total}

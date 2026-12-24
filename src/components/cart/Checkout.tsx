@@ -156,12 +156,11 @@ export default function Checkout() {
                 Not yet
               </button>
               {step === "reconfirm" ? (
-                <button data-cursor="Sure?" className="btn flex-1 py-3 text-base" onClick={() => void place(true)}>
+                <button className="btn flex-1 py-3 text-base" onClick={() => void place(true)}>
                   Yes, I&apos;m sure: place ₹{preview.total} order
                 </button>
               ) : (
                 <button
-                  data-cursor="Order"
                   className="btn flex-1 py-3 text-base"
                   disabled={step === "placing"}
                   onClick={() => (preview.requires_reconfirmation ? setStep("reconfirm") : void place(false))}

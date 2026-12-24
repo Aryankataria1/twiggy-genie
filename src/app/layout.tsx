@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
-import CursorFx from "@/components/fx/CursorFx";
+import SpotlightFx from "@/components/fx/SpotlightFx";
 import { ToastProvider } from "@/components/ui/Toast";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <ToastProvider>
           {children}
-          <CursorFx />
+          <SpotlightFx />
         </ToastProvider>
       </body>
     </html>

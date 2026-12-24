@@ -127,8 +127,8 @@ waits 30 s and repeats the model call when every model is rate-limited (6 waits 
 in the latency). If the quota stays exhausted for about 5 minutes, it still counts as an error.
 
 The 5-minute tasks pointed to model calls that hung without an answer. After this run, the model pool got
-a 15-second limit for a model to start answering, after which the next model is tried. The numbers
-above are from before that change.
+a 10-second limit for a model to start answering, after which the next model and key are tried. The
+numbers above are from before that change.
 
 ### Earlier eval failure and what changed
 
@@ -150,8 +150,8 @@ Other things the evals surfaced: tool results were about 10 KB per search and we
 step, so Genie now gives the model a compact copy (`compactForModel`, which also drops restaurant
 descriptions as one more injection layer). Gemini Flash's free tier allows only 20 requests a
 day, so Genie runs on a **model pool** (`src/lib/agent/model-pool.ts`): calls rotate round-robin over
-several Gemini models (plus Groq if `OPENAI_COMPAT_API_KEY` is set), and a model that returns
-429/503 is skipped until its quota resets.
+several Gemini models and up to three Gemini API keys (plus Groq if `OPENAI_COMPAT_API_KEY` is set).
+A model/key pair that hangs for 10 seconds, returns 429/503 or has an invalid key is skipped for a while.
 <!-- EVAL_RESULTS_END -->
 
 ## The web app
@@ -160,7 +160,7 @@ several Gemini models (plus Groq if `OPENAI_COMPAT_API_KEY` is set), and a model
 - **Genie** (`/`): streaming chat with a readable tool-call trace, dish photo carousels built from the tool results, an order-preview receipt with a "Yes, place it" button, a live cart, live order tracking, voice in and out.
 - **Explore** (`/explore`) and **restaurant menus** (`/restaurants/:id`): browse and order by hand, with search, cuisine and filter chips, and unsafe dishes hidden. They call the same tools as Genie and MCP (`/api/tools/:name`), so the same guardrails apply, including the confirmation id at checkout.
 - **Orders** (`/orders`): live status over SSE, cancel, order again.
-- Responsive with a mobile tab bar, a custom cursor and magnetic buttons on desktop, and `prefers-reduced-motion` respected.
+- Responsive with a mobile tab bar, magnetic buttons on desktop, and `prefers-reduced-motion` respected.
 - Dish photos are freely licensed Wikimedia Commons images (`npm run images` rebuilds `src/data/food-images.json`); every author and licence is listed at `/credits`.
 
 ## Run locally
@@ -169,7 +169,7 @@ several Gemini models (plus Groq if `OPENAI_COMPAT_API_KEY` is set), and a model
 npm install
 cp .env.example .env        # add GOOGLE_GENERATIVE_AI_API_KEY (or a Groq/OpenRouter key)
 npm run dev                 # http://localhost:3000. Embedded Postgres, auto-migrated and seeded
-npm test                    # 48 tests: guardrails, confirmation flow, MCP client end to end, Genie gate, model pool
+npm test                    # 52 tests: guardrails, confirmation flow, MCP client end to end, Genie gate, model pool
 ```
 
 No database setup is needed locally: without `DATABASE_URL` the app uses PGlite (Postgres in WASM)
@@ -179,7 +179,7 @@ in `.data/`. Migrations and the dataset seed run on first request.
 
 1. Create a Neon project and copy the **pooled** connection string.
 2. Import this repo in Vercel and set `DATABASE_URL`, `GOOGLE_GENERATIVE_AI_API_KEY`
-   (and optionally `OPENAI_COMPAT_API_KEY`, `LLM_MODELS`, `SIM_SECONDS_PER_MINUTE`).
+   (and optionally `GOOGLE_GENERATIVE_AI_API_KEY_2` and `_3`, `OPENAI_COMPAT_API_KEY`, `LLM_MODELS`, `SIM_SECONDS_PER_MINUTE`).
 3. Deploy. The first request migrates and seeds (120 restaurants, 3,000 dishes).
 
 `vercel.json` pins the functions to Singapore (`sin1`), next to the Neon database (AWS ap-southeast-1),

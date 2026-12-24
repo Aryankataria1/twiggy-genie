@@ -165,7 +165,7 @@ body {
     background-clip: text;
     color: transparent;
   }
-  /* Cursor-following highlight: set --mx/--my on the element (see useSpotlight). */
+  /* Cursor-following highlight: set --mx/--my on the element (see SpotlightFx). */
   .spotlight {
     position: relative;
     isolation: isolate;
@@ -200,15 +200,14 @@ body {
   }
 }
 
-/* Hide the native cursor only where our custom cursor is active (fine pointers, motion allowed). */
-@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html.has-cursor,
-  html.has-cursor * {
-    cursor: none !important;
-  }
-  html.has-cursor input,
-  html.has-cursor textarea {
-    cursor: text !important;
+/* The normal system cursor, with the hand on anything clickable (Tailwind leaves buttons on the arrow). */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  label[for],
+  summary {
+    cursor: pointer;
   }
 }
 

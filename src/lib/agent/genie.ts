@@ -9,7 +9,7 @@ import { HIGH_VALUE_THRESHOLD } from "../domain/guardrails";
 import { runTool, TOOLS, type ToolDef, type ToolResult } from "../tools/registry";
 import { confirmationGate, extractStatedConstraints, userTexts, type Turn } from "./intent";
 import type { LanguageModelV4 } from "@ai-sdk/provider";
-import { createModelPool, type PoolEntry } from "./model-pool";
+import { createModelPool, planRotation, type PoolEntry } from "./model-pool";
 
 /* ------------------------------------------------------------------ model -- */
 
@@ -22,8 +22,14 @@ export interface ModelInfo {
   pool: ReturnType<typeof createModelPool>;
 }
 
+/** Up to three Gemini keys, used in rotation. Blank and repeated ones are ignored. */
+export function googleKeys(env: Record<string, string | undefined> = process.env): string[] {
+  const keys = [env.GOOGLE_GENERATIVE_AI_API_KEY, env.GOOGLE_GENERATIVE_AI_API_KEY_2, env.GOOGLE_GENERATIVE_AI_API_KEY_3];
+  return [...new Set(keys.map((k) => k?.trim()).filter((k): k is string => Boolean(k)))];
+}
+
 export function hasLlmKey(): boolean {
-  return Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.OPENAI_COMPAT_API_KEY);
+  return googleKeys().length > 0 || Boolean(process.env.OPENAI_COMPAT_API_KEY);
 }
 
 /** Default rotation: Gemini models whose free-tier quotas are counted separately. */
@@ -33,7 +39,8 @@ const DEFAULT_COMPAT_MODELS = ["llama-3.3-70b-versatile"];
 /**
  * The model pool (see model-pool.ts). Configure with
  *   LLM_MODELS=gemini-3.1-flash-lite,gemini-flash-lite-latest,compat:llama-3.3-70b-versatile
- * Plain names are Gemini (GOOGLE_GENERATIVE_AI_API_KEY); `compat:` names go to any
+ * Plain names are Gemini and rotate over every key set (GOOGLE_GENERATIVE_AI_API_KEY, …_2, …_3);
+ * `compat:` names go to any
  * OpenAI-compatible API (OPENAI_COMPAT_BASE_URL + OPENAI_COMPAT_API_KEY; Groq by default).
  * Without LLM_MODELS: the default Gemini list if there's a Google key, plus Groq's Llama 3.3 70B
  * if there's a compatible key. LLM_STRATEGY=round-robin (default) or fallback (always try in order).
@@ -41,7 +48,7 @@ const DEFAULT_COMPAT_MODELS = ["llama-3.3-70b-versatile"];
 export function getModel(): ModelInfo {
   const priceIn = Number(process.env.LLM_PRICE_INPUT_PER_M ?? 0.1);
   const priceOut = Number(process.env.LLM_PRICE_OUTPUT_PER_M ?? 0.4);
-  const googleKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const keys = googleKeys();
   const compatKey = process.env.OPENAI_COMPAT_API_KEY;
 
   const listed = (process.env.LLM_MODELS ?? process.env.LLM_MODEL ?? "")
@@ -50,26 +57,26 @@ export function getModel(): ModelInfo {
     .filter(Boolean);
   const names = listed.length
     ? listed
-    : [...(googleKey ? DEFAULT_GOOGLE_MODELS : []), ...(compatKey ? DEFAULT_COMPAT_MODELS.map((m) => `compat:${m}`) : [])];
+    : [...(keys.length ? DEFAULT_GOOGLE_MODELS : []), ...(compatKey ? DEFAULT_COMPAT_MODELS.map((m) => `compat:${m}`) : [])];
 
-  const google = googleKey ? createGoogleGenerativeAI({ apiKey: googleKey }) : null;
+  const google = keys.map((apiKey) => createGoogleGenerativeAI({ apiKey }));
   const compat = compatKey
     ? createOpenAICompatible({ name: "compat", baseURL: process.env.OPENAI_COMPAT_BASE_URL ?? "https://api.groq.com/openai/v1", apiKey: compatKey })
     : null;
 
   const entries: PoolEntry[] = [];
-  for (const n of names) {
+  for (const { model: n, key } of planRotation(names, keys.length, (n) => !n.startsWith("compat:"))) {
     if (n.startsWith("compat:")) {
       if (compat) entries.push({ id: n, model: compat(n.slice(7)) as LanguageModelV4 });
-    } else if (google) {
-      entries.push({ id: n, model: google(n) as LanguageModelV4 });
+    } else {
+      entries.push({ id: key === 0 ? n : `${n} (key ${key + 1})`, model: google[key](n) as LanguageModelV4 });
     }
   }
   if (!entries.length) throw new Error("No usable LLM: set GOOGLE_GENERATIVE_AI_API_KEY and/or OPENAI_COMPAT_API_KEY (and check LLM_MODELS).");
 
   const strategy = process.env.LLM_STRATEGY === "fallback" ? "fallback" : "round-robin";
   const pool = createModelPool(entries, { strategy });
-  return { model: pool, id: entries.length === 1 ? entries[0].id : `pool(${entries.map((e) => e.id).join(", ")})`, priceIn, priceOut, pool };
+  return { model: pool, id: entries.length === 1 ? entries[0].id : `pool(${names.join(", ")}${keys.length > 1 ? ` × ${keys.length} keys` : ""})`, priceIn, priceOut, pool };
 }
 
 /* ----------------------------------------------------------------- prompt -- */
