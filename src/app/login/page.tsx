@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import AuthLink from "@/components/AuthLink";
 import AuthShell from "@/components/AuthShell";
+import { safeNext } from "@/lib/next-path";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -19,10 +18,11 @@ export default function LoginPage() {
     setError(null);
     const r = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
     const body = await r.json().catch(() => ({}));
-    setBusy(false);
-    if (!r.ok) return setError(body.error?.message ?? "Couldn't log in");
-    router.push("/");
-    router.refresh();
+    if (!r.ok) {
+      setBusy(false);
+      return setError(body.error?.message ?? "Couldn't log in");
+    }
+    window.location.assign(safeNext(new URLSearchParams(window.location.search).get("next")));
   }
 
   return (
@@ -31,9 +31,7 @@ export default function LoginPage() {
       subtitle={
         <>
           New to Twiggy?{" "}
-          <Link href="/signup" className="font-semibold text-brand-ink underline">
-            Create an account
-          </Link>
+          <AuthLink to="/signup">Create an account</AuthLink>
         </>
       }
     >

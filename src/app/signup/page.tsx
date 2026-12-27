@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import AuthLink from "@/components/AuthLink";
 import AuthShell from "@/components/AuthShell";
 import ProfileFields, { toPayload, type ProfileState } from "@/components/ProfileFields";
+import { safeNext } from "@/lib/next-path";
 
 export default function SignupPage() {
   const [step, setStep] = useState<1 | 2>(1);
@@ -13,7 +13,6 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [profile, setProfile] = useState<ProfileState>({ name: "", city: "Bengaluru", address: "", diet: "veg", allergens: [], budget: "500" });
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -31,14 +30,13 @@ export default function SignupPage() {
       body: JSON.stringify({ email, password, ...toPayload(profile) }),
     });
     const body = await r.json().catch(() => ({}));
-    setBusy(false);
     if (!r.ok) {
+      setBusy(false);
       setError(body.error?.message ?? "Couldn't sign up");
       if (/email|password/i.test(body.error?.message ?? "")) setStep(1);
       return;
     }
-    router.push("/");
-    router.refresh();
+    window.location.assign(safeNext(new URLSearchParams(window.location.search).get("next")));
   }
 
   return (
@@ -48,9 +46,7 @@ export default function SignupPage() {
         step === 1 ? (
           <>
             Already have one?{" "}
-            <Link href="/login" className="font-semibold text-brand-ink underline">
-              Log in
-            </Link>
+            <AuthLink to="/login">Log in</AuthLink>
           </>
         ) : (
           "Used to keep every suggestion safe for you. You can change it any time."

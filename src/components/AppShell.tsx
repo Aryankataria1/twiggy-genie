@@ -122,7 +122,7 @@ function Shell({ profile, children, bare }: { profile: Profile; children: ReactN
                       🛵 My orders
                     </MenuLink>
                     <MenuLink href="/connect" onClick={() => setMenu(false)}>
-                      🔌 Connect Claude / ChatGPT
+                      🔌 Connect your assistant
                     </MenuLink>
                     <button onClick={logout} className="w-full rounded-xl px-3 py-2 text-left text-sm text-nonveg transition hover:bg-err">
                       ↩ Log out

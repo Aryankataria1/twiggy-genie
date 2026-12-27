@@ -4,7 +4,7 @@ Twiggy Genie is one Next.js app with three faces over one core:
 
 ```
                 ┌──────────────────────── Next.js (Vercel) ────────────────────────┐
- Claude Desktop │  /mcp  (Streamable HTTP, stateless, Bearer token per user)       │
+ Claude Desktop │  /mcp  (Streamable HTTP, stateless, OAuth or key per user)       │
  Cursor         │     └─ McpServer built per request, bound to the token's user   │
  MCP Inspector ─┼──▶      registers every tool in src/lib/tools/registry.ts       │
                 │                                                                  │

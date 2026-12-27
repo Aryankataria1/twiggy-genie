@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { getDb } from "./db";
 import { authTokens, users, type User } from "./db/schema";
 
@@ -24,20 +24,22 @@ export async function verifyPassword(password: string, stored: string | null): P
   return key.length === expected.length && timingSafeEqual(key, expected);
 }
 
-function sha256(s: string): string {
+export function sha256(s: string): string {
   return createHash("sha256").update(s).digest("hex");
 }
 
-export type TokenKind = "session" | "mcp" | "eval";
+export type TokenKind = "session" | "mcp" | "eval" | "oauth";
+/** Everything except oauth: a connected assistant may use /mcp and nothing else. */
+const APP_KINDS: TokenKind[] = ["session", "mcp", "eval"];
 
 /** Issues an opaque random token. Only its hash is stored. */
 export async function issueToken(
   userId: string,
   kind: TokenKind,
-  opts: { label?: string; ttlDays?: number | null } = {},
+  opts: { label?: string; ttlDays?: number | null; grantId?: string } = {},
 ): Promise<string> {
   const db = await getDb();
-  const prefix = kind === "session" ? "tws" : kind === "eval" ? "twe" : "twm";
+  const prefix = { session: "tws", eval: "twe", mcp: "twm", oauth: "two" }[kind];
   const token = `${prefix}_${randomBytes(24).toString("base64url")}`;
   const ttl = opts.ttlDays === undefined ? (kind === "session" ? SESSION_TTL_DAYS : null) : opts.ttlDays;
   await db.insert(authTokens).values({
@@ -45,12 +47,13 @@ export async function issueToken(
     tokenHash: sha256(token),
     kind,
     label: opts.label ?? null,
+    grantId: opts.grantId ?? null,
     expiresAt: ttl ? new Date(Date.now() + ttl * 86_400_000) : null,
   });
   return token;
 }
 
-export async function userFromToken(token: string | null | undefined): Promise<User | null> {
+export async function userFromToken(token: string | null | undefined, kinds: TokenKind[] = APP_KINDS): Promise<User | null> {
   if (!token) return null;
   const db = await getDb();
   const now = new Date();
@@ -61,6 +64,7 @@ export async function userFromToken(token: string | null | undefined): Promise<U
     .where(
       and(
         eq(authTokens.tokenHash, sha256(token)),
+        inArray(authTokens.kind, kinds),
         or(isNull(authTokens.expiresAt), gt(authTokens.expiresAt, now)),
       ),
     )
@@ -93,7 +97,12 @@ function cookieFrom(req: Request, name: string): string | null {
   return null;
 }
 
-/** Bearer token (MCP clients, scripts) or the web session cookie. */
+/** For /mcp: everything the app accepts, plus tokens from the "Allow" sign-in. */
+export async function authenticateMcp(req: Request): Promise<User | null> {
+  return userFromToken(bearerFrom(req) ?? cookieFrom(req, SESSION_COOKIE), [...APP_KINDS, "oauth"]);
+}
+
+/** Bearer token (scripts, evals) or the web session cookie. */
 export async function authenticate(req: Request): Promise<User | null> {
   return userFromToken(bearerFrom(req) ?? cookieFrom(req, SESSION_COOKIE));
 }

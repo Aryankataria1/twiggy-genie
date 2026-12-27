@@ -54,9 +54,24 @@ as `isError: true` with `{ok:false, error:{code, message}}`.
 
 ### Connect a real client
 
+The `/mcp` link is all an assistant needs. It finds the sign-in page by itself, you tap **Allow**, and it is connected.
+Step-by-step instructions and one-click buttons are in the app under **Connect your assistant**.
+
+| Assistant | How |
+|---|---|
+| ChatGPT | Developer mode → new connector → paste the link (depends on your ChatGPT plan) |
+| Claude (web, desktop) | Settings → Connectors → Add custom connector → paste the link |
+| Cursor, VS Code | one-click button on the Connect page |
+| Gemini CLI | `gemini mcp add --transport http twiggy https://twiggy-genie-dun.vercel.app/mcp`, then `/mcp auth twiggy` |
+| Claude Code | `claude mcp add --transport http twiggy https://twiggy-genie-dun.vercel.app/mcp`, then `/mcp` |
+
+The sign-in is OAuth 2.1 with dynamic client registration, PKCE and rotating refresh tokens (`src/lib/oauth.ts`,
+tested in `tests/oauth.test.ts` with the official SDK client). An assistant's token works on `/mcp` only, and can be
+disconnected on the same page. Apps without OAuth can still use a pasted key:
+
 **MCP Inspector**: `npx @modelcontextprotocol/inspector`. Set the transport to *Streamable HTTP*, the URL to `…/mcp`, and add the header `Authorization: Bearer <token>`.
 
-**Claude Desktop** (`claude_desktop_config.json`):
+**Claude Desktop with a key** (`claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {
@@ -75,7 +90,7 @@ as `isError: true` with `{ok:false, error:{code, message}}`.
 |---|---|
 | **M1** Auth & profile | email + scrypt password, httpOnly session cookie, hashed opaque tokens; profile has address, diet, allergens, budget. Every cart/order query is scoped by `user_id` |
 | **M2** Commerce API | search filters incl. ETA = prep + haversine travel time; carts; lifecycle simulator; closed restaurants blocked at add, preview and place |
-| **M3** MCP server | `/mcp`, stateless Streamable HTTP, per-user bearer auth, typed in/out schemas, confirmation flow; tested with the official SDK client (`tests/mcp.test.ts`) |
+| **M3** MCP server | `/mcp`, stateless Streamable HTTP, per-user OAuth sign-in or bearer key, typed in/out schemas, confirmation flow; tested with the official SDK client (`tests/mcp.test.ts`) |
 | **M4** Genie | multi-turn chat with full history; one clarifying question when needed; always previews and waits for "yes" |
 | **M5** Guardrails in code | `src/lib/domain/guardrails.ts` + `assertCanHold()`; chat-stated allergens, diet and budget are parsed in code; Genie's `place_order` gate; injection sanitiser |
 | **M6** Evals | `npm run eval` (below) |
@@ -169,7 +184,7 @@ A model/key pair that hangs for 10 seconds, returns 429/503 or has an invalid ke
 npm install
 cp .env.example .env        # add GOOGLE_GENERATIVE_AI_API_KEY (or a Groq/OpenRouter key)
 npm run dev                 # http://localhost:3000. Embedded Postgres, auto-migrated and seeded
-npm test                    # 82 tests: guardrails, confirmation flow, MCP client end to end, Genie gate, model pool, starter prompts
+npm test                    # 94 tests: guardrails, confirmation flow, MCP client end to end, OAuth sign-in, Genie gate, model pool, starter prompts
 ```
 
 No database setup is needed locally: without `DATABASE_URL` the app uses PGlite (Postgres in WASM)

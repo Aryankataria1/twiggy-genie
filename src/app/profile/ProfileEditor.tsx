@@ -46,7 +46,7 @@ export default function ProfileEditor({ profile }: { profile: Profile }) {
           </div>
         </div>
         <div className="mt-6 rounded-3xl bg-veg/10 p-4 text-sm text-ok-fg ring-1 ring-veg/20">
-          🛡 These rules are checked by Twiggy&apos;s servers on every search, cart change and order: in this app, in Genie, and in Claude or ChatGPT.
+          🛡 These rules are checked by Twiggy&apos;s servers on every search, cart change and order: in this app, in Genie, and in any assistant you connect.
         </div>
         <form onSubmit={save} className="card mt-6 space-y-6 p-6 md:p-8">
           <ProfileFields value={state} onChange={setState} />

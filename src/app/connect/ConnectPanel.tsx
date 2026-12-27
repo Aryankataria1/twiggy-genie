@@ -1,106 +1,188 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
+import type { Connection } from "@/lib/oauth";
+import { EXAMPLE } from "@/lib/suggestions";
+import { ASSISTANTS } from "./assistants";
 
-function CopyBlock({ label, value, mono = true, small = false }: { label: string; value: string; mono?: boolean; small?: boolean }) {
+function CopyRow({ label, value }: { label: string; value: string }) {
   const toast = useToast();
   const [copied, setCopied] = useState(false);
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-sm font-semibold">{label}</span>
+      <div className="mb-1.5 text-sm font-semibold">{label}</div>
+      <div className="flex items-center gap-2 rounded-2xl bg-night p-2 pl-4">
+        <code className="min-w-0 flex-1 break-all py-1 text-sm text-white/90">{value}</code>
         <button
-          className="rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold transition hover:bg-line"
+          className="btn shrink-0 px-4 py-2 text-sm"
+          aria-label={`Copy ${label}`}
           onClick={async () => {
-            await navigator.clipboard.writeText(value);
+            try {
+              await navigator.clipboard.writeText(value);
+            } catch {
+              return toast("Couldn't copy. Select the text and copy it yourself.");
+            }
             setCopied(true);
-            toast(`${label} copied`);
+            toast("Copied");
             setTimeout(() => setCopied(false), 1500);
           }}
         >
           {copied ? "✓ Copied" : "Copy"}
         </button>
       </div>
-      <pre className={`overflow-x-auto whitespace-pre-wrap break-all rounded-2xl bg-night p-4 text-white/85 ${mono ? "font-mono" : ""} ${small ? "text-[11px]" : "text-xs"}`}>{value}</pre>
     </div>
   );
 }
 
-export default function ConnectPanel() {
+function ago(iso: string): string {
+  const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  if (min < 1440) return `${Math.floor(min / 60)} h ago`;
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+function Connected({ list, onChange }: { list: Connection[]; onChange: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (list.length === 0) return null;
+  return (
+    <section className="card mt-6 p-5">
+      <h2 className="font-bold">Connected to your account</h2>
+      <ul className="mt-2 divide-y divide-line">
+        {list.map((c) => (
+          <li key={c.id} className="flex items-center justify-between gap-3 py-3">
+            <div className="min-w-0">
+              <div className="truncate font-semibold">{c.name}</div>
+              <div className="text-xs text-muted">{c.lastUsedAt ? `Last used ${ago(c.lastUsedAt)}` : `Added ${ago(c.connectedAt)}, not used yet`}</div>
+            </div>
+            <button
+              className="btn-ghost shrink-0 text-sm"
+              disabled={busy === c.id}
+              onClick={async () => {
+                setBusy(c.id);
+                const r = await fetch(`/api/connections/${c.id}`, { method: "DELETE" }).catch(() => null);
+                setBusy(null);
+                toast(r?.ok || r?.status === 404 ? `${c.name} disconnected` : "Couldn't disconnect. Please try again.");
+                onChange();
+              }}
+            >
+              Disconnect
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** For apps that can't open a sign-in page: a key to paste. */
+function ManualKey({ url, onCreated }: { url: string; onCreated: () => void }) {
+  const toast = useToast();
   const [token, setToken] = useState<string | null>(null);
-  const [url, setUrl] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  return (
+    <details className="card mt-6 p-5">
+      <summary className="cursor-pointer font-semibold">My app asks for a token or header</summary>
+      <div className="mt-4 space-y-4">
+        {!token ? (
+          <>
+            <p className="text-sm text-muted">Create a key and paste it into the app. It lasts 90 days. Anyone who has it can order as you, so keep it private.</p>
+            <button
+              className="btn px-5 py-2.5"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const r = await fetch("/api/tokens", { method: "POST" }).catch(() => null);
+                const body = await r?.json().catch(() => null);
+                setBusy(false);
+                if (!body?.token) return toast("Couldn't create a key. Please try again.");
+                setToken(body.token);
+                onCreated();
+              }}
+            >
+              {busy ? "Creating…" : "Create a connection key"}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="rounded-2xl bg-warn p-3 text-xs text-warn-fg ring-1 ring-warn-line">This key is shown only once. Copy it now.</p>
+            <CopyRow label="Twiggy link" value={url} />
+            <CopyRow label="Token" value={token} />
+            <CopyRow label="Or as a header" value={`Authorization: Bearer ${token}`} />
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
 
-  async function create() {
-    setBusy(true);
-    const r = await fetch("/api/tokens", { method: "POST" });
-    const body = await r.json();
-    setBusy(false);
-    if (r.ok) {
-      setToken(body.token);
-      setUrl(body.mcp_url);
-    }
-  }
+export default function ConnectPanel({ url }: { url: string }) {
+  const [picked, setPicked] = useState(ASSISTANTS[0].id);
+  const [list, setList] = useState<Connection[]>([]);
+  const a = ASSISTANTS.find((x) => x.id === picked)!;
 
-  const config = token
-    ? JSON.stringify(
-        { mcpServers: { twiggy: { command: "npx", args: ["-y", "mcp-remote", url, "--header", "Authorization:${TWIGGY_AUTH}"], env: { TWIGGY_AUTH: `Bearer ${token}` } } } },
-        null,
-        2,
-      )
-    : "";
+  const refresh = useCallback(() => {
+    fetch("/api/connections")
+      .then((r) => r.json())
+      .then((b) => b.ok && setList(b.connections))
+      .catch(() => {});
+  }, []);
+  // People leave to approve the connection in another tab or app, so look again when they come back.
+  useEffect(() => {
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh]);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="text-sm font-bold uppercase tracking-widest text-brand">Bring your own AI</div>
-        <h1 className="mt-1 font-display text-4xl font-extrabold">Order from Claude, ChatGPT or Cursor</h1>
-        <p className="mt-2 text-muted">
-          Twiggy is an MCP server. Connect any MCP-capable assistant and it gets the same tools Genie uses, with your diet, allergies and the
-          confirm-before-ordering rule enforced.
-        </p>
+      <div className="text-sm font-bold uppercase tracking-widest text-brand">Bring your own AI</div>
+      <h1 className="mt-1 font-display text-4xl font-extrabold">Order from the assistant you already use</h1>
+      <p className="mt-2 text-muted">Pick yours, add Twiggy, tap Allow. Your diet, allergies and the “ask before ordering” rule come with you.</p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {[
-            ["1", "Create a key", "A personal token, valid 90 days."],
-            ["2", "Paste the config", "Into Claude Desktop or Cursor."],
-            ["3", "Just ask", "“Order me a paneer dish under ₹300.”"],
-          ].map(([n, t, d]) => (
-            <div key={n} className="card p-4">
-              <div className="grid h-8 w-8 place-items-center rounded-full bg-brand font-bold text-white">{n}</div>
-              <div className="mt-2 font-semibold">{t}</div>
-              <div className="text-xs text-muted">{d}</div>
-            </div>
+      <Connected list={list} onChange={refresh} />
+
+      <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Choose your assistant">
+        {ASSISTANTS.map((x) => (
+          <button
+            key={x.id}
+            aria-pressed={x.id === picked}
+            onClick={() => setPicked(x.id)}
+            className={`rounded-2xl border p-3 text-left transition ${x.id === picked ? "border-brand bg-surface ring-2 ring-brand/30" : "border-line bg-surface hover:border-brand/40"}`}
+          >
+            <div className="text-xl" aria-hidden>{x.icon}</div>
+            <div className="mt-1 font-semibold leading-tight">{x.name}</div>
+            <div className="text-xs text-muted">{x.where}</div>
+          </button>
+        ))}
+      </div>
+
+      <section className="card mt-4 space-y-5 p-6" aria-live="polite">
+        <h2 className="font-display text-2xl font-extrabold">{a.id === "other" ? "Connect any other app" : `Connect ${a.name}`}</h2>
+        {a.button && (
+          <a href={a.button.href(url)} className="btn inline-flex px-7 py-3 text-base">
+            {a.button.label}
+          </a>
+        )}
+        {a.link && <CopyRow label="Your Twiggy link" value={url} />}
+        {a.command && <CopyRow label="Command" value={a.command(url)} />}
+        <ol className="space-y-3">
+          {a.steps.map((s, i) => (
+            <li key={s} className="flex gap-3 text-sm">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-white">{i + 1}</span>
+              <span className="pt-0.5">{s}</span>
+            </li>
           ))}
-        </div>
+        </ol>
+        {a.note && <p className="rounded-2xl bg-surface-2 p-3 text-xs text-muted">{a.note}</p>}
+        <p className="border-t border-line pt-4 text-sm text-muted">
+          Then just ask: <b className="text-foreground">“Order me {EXAMPLE.text} from Twiggy.”</b>
+        </p>
+      </section>
 
-        <div className="card mt-6 p-6">
-          <AnimatePresence mode="wait">
-            {!token ? (
-              <motion.div key="a" exit={{ opacity: 0 }} className="text-center">
-                <div className="text-5xl">🔌</div>
-                <button className="btn mt-4 px-7 py-3 text-base" onClick={create} disabled={busy}>
-                  {busy ? "Creating…" : "Create my connection key"}
-                </button>
-                <p className="mt-2 text-xs text-muted">Anyone with this key can order as you, so keep it private.</p>
-              </motion.div>
-            ) : (
-              <motion.div key="b" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-                <div className="rounded-2xl bg-warn p-3 text-xs text-warn-fg ring-1 ring-warn-line">This key is shown only once. Copy it now.</div>
-                <CopyBlock label="MCP endpoint" value={url} />
-                <CopyBlock label="Bearer token" value={token} />
-                <CopyBlock label="Claude Desktop config" value={config} small />
-                <p className="text-xs text-muted">
-                  In Claude Desktop: Settings → Developer → Edit Config, paste, then restart. MCP Inspector: run <code className="rounded bg-surface-2 px-1">npx @modelcontextprotocol/inspector</code>,
-                  pick “Streamable HTTP”, use the endpoint, and add the header <code className="rounded bg-surface-2 px-1">Authorization: Bearer …</code>.
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
+      <ManualKey url={url} onCreated={refresh} />
     </div>
   );
 }

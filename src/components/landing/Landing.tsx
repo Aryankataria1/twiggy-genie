@@ -112,7 +112,7 @@ export default function Landing() {
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/50">
               <span>🛡️ Allergy-safe by design</span>
               <span>✅ Asks before every order</span>
-              <span>🔌 Works in Claude &amp; ChatGPT</span>
+              <span>🔌 Works with your AI assistant</span>
             </div>
           </div>
 
@@ -223,27 +223,23 @@ export default function Landing() {
           <div className="relative grid gap-10 lg:grid-cols-2 lg:items-center">
             <Reveal>
               <div className="text-sm font-bold uppercase tracking-widest text-brand-2">Bring your own AI</div>
-              <h2 className="mt-2 font-display text-4xl font-extrabold md:text-5xl">Order from Claude, ChatGPT or Cursor.</h2>
+              <h2 className="mt-2 font-display text-4xl font-extrabold md:text-5xl">Order from the assistant you already use.</h2>
               <p className="mt-4 text-white/70">
-                Twiggy speaks MCP, the open standard for AI tools. Connect your favourite assistant once and order from inside it, with the same safety rules.
+                Twiggy speaks MCP, the open standard for AI tools. Connect ChatGPT, Claude, Cursor, VS Code or Gemini CLI once and order from inside it, with the same safety rules.
               </p>
               <Link href="/signup" className="btn mt-8">
-                Get your connection key
+                Connect your assistant
               </Link>
             </Reveal>
             <Reveal delay={0.1}>
-              <pre className="overflow-x-auto rounded-3xl border border-white/10 bg-black/40 p-6 text-xs leading-relaxed text-white/80">
-                {`{
-  "mcpServers": {
-    "twiggy": {
-      "command": "npx",
-      "args": ["-y", "mcp-remote",
-        "https://…/mcp",
-        "--header", "Authorization:Bearer …"]
-    }
-  }
-}`}
-              </pre>
+              <ol className="space-y-3 rounded-3xl border border-white/10 bg-black/40 p-6">
+                {["Copy your Twiggy link", "Paste it into your assistant", "Tap Allow, and start ordering"].map((t, i) => (
+                  <li key={t} className="flex items-center gap-3 text-white/90">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white">{i + 1}</span>
+                    {t}
+                  </li>
+                ))}
+              </ol>
               <div className="mt-4 flex flex-wrap gap-2 text-xs">
                 {["search_restaurants", "get_menu", "add_to_cart", "preview_order", "place_order", "track_order"].map((t) => (
                   <span key={t} className="rounded-full border border-white/15 px-3 py-1 font-mono text-white/70">

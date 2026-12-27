@@ -32,6 +32,41 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** An assistant that registered itself (ChatGPT, Claude, Cursor…). Grants nothing until a user taps Allow. */
+export const oauthClients = pgTable("oauth_clients", {
+  id: text("id").primaryKey(),
+  /** Chosen by the app. UNTRUSTED: only ever shown next to the address it redirects to. */
+  name: text("name").notNull(),
+  redirectUris: text("redirect_uris").array().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** One user's "Allow" for one app: first the one-time code, then the rotating refresh token. */
+export const oauthGrants = pgTable(
+  "oauth_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClients.id, { onDelete: "cascade" }),
+    redirectUri: text("redirect_uri").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    codeHash: text("code_hash").notNull().unique(),
+    codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }).notNull(),
+    codeUsedAt: timestamp("code_used_at", { withTimezone: true }),
+    refreshHash: text("refresh_hash").unique(),
+    /** The refresh token before this one. Seeing it again later means it leaked. */
+    previousRefreshHash: text("previous_refresh_hash"),
+    refreshedAt: timestamp("refreshed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("oauth_grants_user_idx").on(t.userId), index("oauth_grants_prev_refresh_idx").on(t.previousRefreshHash)],
+);
+
 /** Opaque bearer tokens. Only the SHA-256 hash is stored. */
 export const authTokens = pgTable(
   "auth_tokens",
@@ -41,14 +76,16 @@ export const authTokens = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
-    /** session = web cookie, mcp = bearer token for MCP clients, eval = test token */
+    /** session = web cookie, mcp = pasted connection key, oauth = short-lived token for a connected assistant, eval = test token */
     kind: text("kind").notNull(),
     label: text("label"),
+    /** oauth tokens only: removing the grant removes its tokens. */
+    grantId: uuid("grant_id").references(() => oauthGrants.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   },
-  (t) => [index("auth_tokens_user_idx").on(t.userId)],
+  (t) => [index("auth_tokens_user_idx").on(t.userId), index("auth_tokens_grant_idx").on(t.grantId)],
 );
 
 export const restaurants = pgTable(
