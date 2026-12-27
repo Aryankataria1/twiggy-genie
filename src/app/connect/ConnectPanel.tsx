@@ -66,7 +66,7 @@ export default function ConnectPanel() {
           {[
             ["1", "Create a key", "A personal token, valid 90 days."],
             ["2", "Paste the config", "Into Claude Desktop or Cursor."],
-            ["3", "Just ask", "“Order me a veg biryani under ₹250.”"],
+            ["3", "Just ask", "“Order me a paneer dish under ₹300.”"],
           ].map(([n, t, d]) => (
             <div key={n} className="card p-4">
               <div className="grid h-8 w-8 place-items-center rounded-full bg-brand font-bold text-white">{n}</div>

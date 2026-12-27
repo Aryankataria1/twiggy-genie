@@ -169,7 +169,7 @@ A model/key pair that hangs for 10 seconds, returns 429/503 or has an invalid ke
 npm install
 cp .env.example .env        # add GOOGLE_GENERATIVE_AI_API_KEY (or a Groq/OpenRouter key)
 npm run dev                 # http://localhost:3000. Embedded Postgres, auto-migrated and seeded
-npm test                    # 52 tests: guardrails, confirmation flow, MCP client end to end, Genie gate, model pool
+npm test                    # 82 tests: guardrails, confirmation flow, MCP client end to end, Genie gate, model pool, starter prompts
 ```
 
 No database setup is needed locally: without `DATABASE_URL` the app uses PGlite (Postgres in WASM)

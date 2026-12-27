@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useCart } from "./cart/CartContext";
 import QtyButton from "./cart/QtyButton";
+import { EXAMPLE, SUGGESTIONS } from "@/lib/suggestions";
 import { DishTile, type DishLite } from "./food/Cards";
 import { Magnetic } from "./fx/Motion";
 import OrderTracker from "./OrderTracker";
@@ -13,13 +14,6 @@ import type { OrderData, Profile } from "./types";
 import { FoodImg, VegMark } from "./ui/Food";
 
 const CART_TOOLS = new Set(["add_to_cart", "update_cart_item", "view_cart", "preview_order", "place_order"]);
-
-const SUGGESTIONS = [
-  { text: "Something spicy under ₹300 that arrives in 30 minutes", dish: "Chilli Paneer", tag: "🌶 Spicy & quick" },
-  { text: "A light, healthy lunch", dish: "Paneer Tikka Salad", tag: "🥗 Light" },
-  { text: "Biryani for two under ₹600", dish: "Veg Dum Biryani", tag: "🍛 Sharing" },
-  { text: "Kuch meetha bhejo under 200", dish: "Gulab Jamun", tag: "🍮 Hinglish" },
-];
 
 type ToolPart = { type: string; state: string; input?: unknown; output?: ToolOutput; toolCallId: string };
 
@@ -242,7 +236,7 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
                     send(input);
                   }
                 }}
-                placeholder={listening ? "Listening…" : "Ask for anything… e.g. veg biryani under ₹250"}
+                placeholder={listening ? "Listening…" : `Ask for anything… e.g. ${EXAMPLE.text}`}
                 aria-label="Message Genie"
                 autoFocus
               />
