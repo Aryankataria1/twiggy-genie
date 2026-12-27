@@ -7,6 +7,7 @@ import { stagger } from "../fx/Motion";
 import type { Profile } from "../types";
 import { FoodImg } from "../ui/Food";
 import { DishTile, RestaurantCard, type RestaurantLite } from "./Cards";
+import { useWeather } from "../WeatherTip";
 
 const FILTERS = [
   { k: "fast", l: "⚡ Under 30 min" },
@@ -33,6 +34,7 @@ function greeting(h: number) {
 
 export default function Explore({ profile }: { profile: Profile }) {
   const [query, setQuery] = useState("");
+  const weather = useWeather();
   const [debounced, setDebounced] = useState("");
   const [cuisine, setCuisine] = useState<string | null>(null);
   const [filters, setFilters] = useState<Set<Key>>(new Set());
@@ -129,6 +131,23 @@ export default function Explore({ profile }: { profile: Profile }) {
               aria-label="Search dishes and restaurants"
             />
           </div>
+          {weather?.suggestion.search.query && (
+            <motion.button
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              onClick={() => {
+                setQuery(weather.suggestion.search.query ?? "");
+                setLoading(true);
+              }}
+              className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-left text-xs font-semibold text-white/90 backdrop-blur transition hover:bg-white/20"
+            >
+              <span className="shrink-0">{weather.emoji}</span>
+              <span className="truncate">
+                {weather.headline} · try <span className="text-brand-2">{weather.suggestion.search.query}</span>
+              </span>
+              <span className="shrink-0">→</span>
+            </motion.button>
+          )}
           <p className="mt-3 text-xs text-white/50">
             Showing only food that fits your <b className="capitalize text-white/80">{profile.diet}</b> diet
             {profile.allergens.length ? (

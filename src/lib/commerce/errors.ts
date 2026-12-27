@@ -17,7 +17,12 @@ export type ErrorCode =
   | "RECONFIRMATION_REQUIRED"
   | "USER_CONFIRMATION_MISSING"
   | "ORDER_NOT_FOUND"
-  | "CANNOT_CANCEL";
+  | "CANNOT_CANCEL"
+  | "GROUP_NOT_FOUND"
+  | "GROUP_CLOSED"
+  | "GROUP_FULL"
+  | "NOT_GROUP_HOST"
+  | "BAD_MEMBER";
 
 /** A refusal the agent should read and act on (not a crash). */
 export class CommerceError extends Error {

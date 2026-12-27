@@ -55,6 +55,9 @@ as `isError: true` with `{ok:false, error:{code, message}}`.
 ### Connect a real client
 
 The `/mcp` link is all an assistant needs. It finds the sign-in page by itself, you tap **Allow**, and it is connected.
+
+**Verified in a real client:** the live server was added to Claude as a custom connector (OAuth sign-in and
+Allow page) and used to search, preview and order end to end, with the confirmation step enforced by the server.
 Step-by-step instructions and one-click buttons are in the app under **Connect your assistant**.
 
 | Assistant | How |
@@ -90,14 +93,35 @@ disconnected on the same page. Apps without OAuth can still use a pasted key:
 |---|---|
 | **M1** Auth & profile | email + scrypt password, httpOnly session cookie, hashed opaque tokens; profile has address, diet, allergens, budget. Every cart/order query is scoped by `user_id` |
 | **M2** Commerce API | search filters incl. ETA = prep + haversine travel time; carts; lifecycle simulator; closed restaurants blocked at add, preview and place |
-| **M3** MCP server | `/mcp`, stateless Streamable HTTP, per-user OAuth sign-in or bearer key, typed in/out schemas, confirmation flow; tested with the official SDK client (`tests/mcp.test.ts`) |
+| **M3** MCP server | `/mcp`, stateless Streamable HTTP, per-user OAuth sign-in or bearer key, typed in/out schemas, confirmation flow; tested with the official SDK client (`tests/mcp.test.ts`) and live in Claude as a custom connector |
 | **M4** Genie | multi-turn chat with full history; one clarifying question when needed; always previews and waits for "yes" |
 | **M5** Guardrails in code | `src/lib/domain/guardrails.ts` + `assertCanHold()`; chat-stated allergens, diet and budget are parsed in code; Genie's `place_order` gate; injection sanitiser |
 | **M6** Evals | `npm run eval` (below) |
+| Web app | Explore, menus, cart and checkout call the same tools through `/api/tools/:name`, so manual orders get the same guardrails and confirmation id |
 | **G1** | streaming replies, expandable tool-call trace with 🛡 "blocked" badges |
 | **G2** | "usual orders" from past orders fed to Genie; `list_orders.usual` |
 | **G3** | live order tracking over SSE, rendered inside the chat and in the side panel |
-| **Bonus** | voice in (Web Speech, en-IN) and voice out (speech synthesis); Hinglish replies + "haan / kar do" confirmations; time-of-day aware suggestions |
+| **Bonus** | **voice** in (Web Speech, en-IN) and out (speech synthesis); **Hinglish** replies + "haan / kar do" confirmations; **group orders** from a shared link; **weather and time-of-day suggestions** |
+
+### Group orders (bonus)
+
+On any restaurant page, **👥 Group order** opens a share link (`/group/:id`, copy or WhatsApp). Friends open it
+without an account, enter their name and any allergies, and add dishes; everyone sees the list update live. The host
+taps **Review & order for everyone**, which moves the items into the host's cart and opens the normal checkout.
+
+Guardrails still hold, in code (`src/lib/commerce/groups.ts`, `tests/groups.test.ts`):
+- the shared menu shows only dishes safe for the host, and every friend's pick goes through the same `assertCanHold()`
+  as `add_to_cart` (host's diet and allergens, plus the friend's own declared allergies, open restaurant, quantity);
+- the link reveals only the host's first name, never their email or address; friends can remove only their own items;
+- checkout re-adds every line through `addToCart()`, then `preview_order` → confirmation id → `place_order` as usual,
+  with the second confirmation above ₹2,000 or the host's budget. A checked-out or expired group takes no more items.
+
+### Weather suggestions (bonus)
+
+Genie's start screen and Explore show the current weather in the user's city with a matching idea ("🌧️ Raining in
+Pune · 23°: hot, crispy vada"). Weather comes from Open-Meteo (free, no key) for the **city centre only**, cached for
+20 minutes, and silently skipped if unavailable (`src/lib/weather.ts`). Each suggestion is tested to return dishes in
+all six cities (`tests/weather.test.ts`).
 
 ## Evals (M6)
 
@@ -184,7 +208,7 @@ A model/key pair that hangs for 10 seconds, returns 429/503 or has an invalid ke
 npm install
 cp .env.example .env        # add GOOGLE_GENERATIVE_AI_API_KEY (or a Groq/OpenRouter key)
 npm run dev                 # http://localhost:3000. Embedded Postgres, auto-migrated and seeded
-npm test                    # 94 tests: guardrails, confirmation flow, MCP client end to end, OAuth sign-in, Genie gate, model pool, starter prompts
+npm test                    # 126 tests: guardrails, confirmation flow, MCP client end to end, OAuth sign-in, Genie gate, model pool, starter prompts, group orders, weather
 ```
 
 No database setup is needed locally: without `DATABASE_URL` the app uses PGlite (Postgres in WASM)

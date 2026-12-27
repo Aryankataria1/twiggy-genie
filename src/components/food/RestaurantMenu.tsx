@@ -8,6 +8,7 @@ import { useCart } from "../cart/CartContext";
 import { stagger } from "../fx/Motion";
 import { FoodImg, Rating } from "../ui/Food";
 import { DishRow, type DishLite } from "./Cards";
+import StartGroupButton from "../group/StartGroupButton";
 
 interface Menu {
   restaurant: {
@@ -90,9 +91,12 @@ export default function RestaurantMenu({ id }: { id: string }) {
         </motion.div>
         <div className="absolute inset-0 bg-gradient-to-t from-night via-night/40 to-black/10" />
         <div className="relative mx-auto flex h-full max-w-5xl flex-col justify-end px-4 pb-8 text-white md:px-6">
-          <Link href="/explore" className="mb-auto mt-5 w-fit rounded-full bg-white/15 px-4 py-2 text-sm font-semibold backdrop-blur transition hover:bg-white/25">
-            ← All restaurants
-          </Link>
+          <div className="mb-auto mt-5 flex items-center justify-between gap-2">
+            <Link href="/explore" className="w-fit rounded-full bg-white/15 px-4 py-2 text-sm font-semibold backdrop-blur transition hover:bg-white/25">
+              ← All restaurants
+            </Link>
+            {r.is_open && <StartGroupButton restaurantId={r.id} />}
+          </div>
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="font-display text-4xl font-extrabold md:text-5xl">
             {r.name}
           </motion.h1>

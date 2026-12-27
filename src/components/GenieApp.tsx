@@ -9,6 +9,7 @@ import { EXAMPLE, SUGGESTIONS } from "@/lib/suggestions";
 import { DishTile, type DishLite } from "./food/Cards";
 import { Magnetic } from "./fx/Motion";
 import OrderTracker from "./OrderTracker";
+import WeatherTip, { useWeather } from "./WeatherTip";
 import ToolTrace, { type ToolOutput } from "./ToolTrace";
 import type { OrderData, Profile } from "./types";
 import { FoodImg, VegMark } from "./ui/Food";
@@ -335,6 +336,7 @@ export default function GenieApp({ profile, llmReady }: { profile: Profile; llmR
 /* ------------------------------------------------------------------ pieces */
 
 function EmptyState({ profile, onPick }: { profile: Profile; onPick: (t: string) => void }) {
+  const weather = useWeather();
   return (
     <div className="mx-auto flex max-w-3xl flex-col items-center pt-4 text-center md:pt-10">
       <motion.div
@@ -357,7 +359,12 @@ function EmptyState({ profile, onPick }: { profile: Profile; onPick: (t: string)
         ) : null}{" "}
         and ask before ordering.
       </motion.p>
-      <div className="mt-8 grid w-full gap-3 sm:grid-cols-2">
+      {weather && (
+        <div className="mt-8 w-full">
+          <WeatherTip hint={weather} onPick={onPick} />
+        </div>
+      )}
+      <div className={`${weather ? "mt-3" : "mt-8"} grid w-full gap-3 sm:grid-cols-2`}>
         {SUGGESTIONS.map((s, i) => (
           <motion.button
             key={s.text}

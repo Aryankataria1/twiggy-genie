@@ -209,6 +209,44 @@ export const orderItems = pgTable(
   (t) => [primaryKey({ columns: [t.orderId, t.dishId] })],
 );
 
+/**
+ * A group order (bonus): the host shares a link, friends add dishes from one restaurant, the host
+ * checks out once. Friends need no account; every item is checked against the host's profile.
+ */
+export const groupOrders = pgTable("group_orders", {
+  /** Unguessable id; it is the share link. */
+  id: text("id").primaryKey(),
+  hostUserId: uuid("host_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  restaurantId: text("restaurant_id")
+    .notNull()
+    .references(() => restaurants.id),
+  /** open | checked_out | closed */
+  status: text("status").notNull().default("open"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+export const groupItems = pgTable(
+  "group_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: "cascade" }),
+    memberName: text("member_name").notNull(),
+    /** Random id kept in the friend's browser, so they can remove only their own items. */
+    memberKey: text("member_key").notNull(),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("group_items_group_idx").on(t.groupId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Restaurant = typeof restaurants.$inferSelect;
 export type Dish = typeof dishes.$inferSelect;

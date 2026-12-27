@@ -1,24 +1,29 @@
 # Architecture
 
-Twiggy Genie is one Next.js app with three faces over one core:
+Twiggy Genie is one Next.js app with four ways in over one core:
 
 ```
-                ┌──────────────────────── Next.js (Vercel) ────────────────────────┐
- Claude Desktop │  /mcp  (Streamable HTTP, stateless, OAuth or key per user)       │
- Cursor         │     └─ McpServer built per request, bound to the token's user   │
- MCP Inspector ─┼──▶      registers every tool in src/lib/tools/registry.ts       │
-                │                                                                  │
- Browser ───────┼──▶ /api/chat  Genie agent (AI SDK streamText, multi-step tools)   │
-  (Genie UI)    │       └─ same registry tools + chat-derived constraints         │
-                │          + code gate on place_order                             │
-                │                                                                  │
- Scripts/tests ─┼──▶ /api/* REST: auth, profile, restaurants, menu, cart, orders,  │
-                │       SSE order stream, /api/eval/token                         │
-                │                                                                  │
-                │   src/lib/commerce/*  catalogue · cart · orders · simulator     │
-                │   src/lib/domain/*    guardrails · geo/ETA · untrusted text     │
-                │   src/lib/db          Drizzle → Postgres (Neon) | PGlite local  │
-                └──────────────────────────────────────────────────────────────────┘
+                 ┌──────────────────────── Next.js (Vercel) ────────────────────────┐
+ Claude, ChatGPT │  /mcp  (Streamable HTTP, stateless, OAuth or key per user)       │
+ Cursor          │     └─ McpServer built per request, bound to the token's user   │
+ MCP Inspector ──┼──▶      registers every tool in src/lib/tools/registry.ts       │
+                 │   /oauth/*, /.well-known/*  OAuth 2.1 sign-in + consent page    │
+                 │                                                                  │
+ Browser ────────┼──▶ /api/chat  Genie agent (AI SDK streamText, multi-step tools)   │
+  (Genie chat)   │       └─ same registry tools + chat-derived constraints         │
+                 │          + code gate on place_order                             │
+                 │                                                                  │
+ Browser ────────┼──▶ /api/tools/:name  Explore, menus, cart drawer, checkout       │
+  (manual order) │       └─ same registry tools, allow-listed; checkout uses      │
+                 │          preview_order → place_order like everyone else       │
+                 │                                                                  │
+ Scripts/tests ──┼──▶ /api/* REST: auth, profile, restaurants, menu, cart, orders,  │
+                 │       SSE order stream, /api/eval/token                         │
+                 │                                                                  │
+                 │   src/lib/commerce/*  catalogue · cart · orders · simulator     │
+                 │   src/lib/domain/*    guardrails · geo/ETA · untrusted text     │
+                 │   src/lib/db          Drizzle → Postgres (Neon) | PGlite local  │
+                 └──────────────────────────────────────────────────────────────────┘
 ```
 
 ## Request flow (an order)
@@ -83,7 +88,9 @@ count of yeses after the preview, never from the model's arguments.
 | Table | Purpose |
 |---|---|
 | `users` | profile: city, address + lat/lng, diet, allergens[], default budget |
-| `auth_tokens` | SHA-256 of opaque tokens; kinds `session` (cookie), `mcp`, `eval` |
+| `auth_tokens` | SHA-256 of opaque tokens; kinds `session` (cookie), `mcp`, `eval`, OAuth access/refresh |
+| `group_orders`, `group_items` | bonus group orders: share-link id, host, restaurant, status/expiry; each friend's line with a per-browser member key |
+| `oauth_clients`, `oauth_grants` | assistants registered by dynamic client registration, and what each user allowed (revocable) |
 | `restaurants`, `dishes` | the seeded catalogue, ids unchanged (R001…, D0001…) |
 | `cart_items` | (user, dish) → quantity; one restaurant per cart (code) |
 | `order_confirmations` | preview snapshot, fingerprint, expiry, used_at, requires_reconfirm |
@@ -100,10 +107,29 @@ no background workers, so it works on serverless and is deterministic in tests.
 `GET /api/orders/:id/stream` pushes changes over SSE (G3). Cancellation is allowed until
 the order is out for delivery.
 
+## Web app (manual ordering)
+
+The website is not a separate backend. Explore, restaurant menus, the cart drawer and checkout
+call `POST /api/tools/:name`, which runs the same registry tools for the signed-in user.
+Only cart, order and tracking tools are allowed there (`ALLOWED` in the route). So a click on
+"ADD" goes through the same diet, allergen and closed-restaurant checks as Genie and MCP, and
+checkout is `preview_order` → the user presses "Place order" → `place_order(confirmation_id)`.
+Above ₹2,000 the checkout asks a second time before sending `user_reconfirmed: true`.
+
+**Group orders** (`/group/:id`, `src/lib/commerce/groups.ts`) are the one place people without an account can
+add food. Their picks are checked with the same `assertCanHold()` as `add_to_cart`, against the host's profile
+(the order is the host's) tightened by the friend's declared allergies. Checkout moves the lines into the host's
+cart through `addToCart()`, so the normal preview → confirmation id → place flow and the ₹2,000 rule apply.
+
+Dish photos are freely licensed Wikimedia Commons images resolved at build time by
+`scripts/fetch-food-images.ts` into `src/data/food-images.json`, credited at `/credits`.
+Light and dark themes are CSS variables switched by a class on `<html>`; a tiny inline
+script applies the saved or system choice before first paint.
+
 ## Decisions & trade-offs
 
-- **One registry, two transports.** MCP and Genie register the same `TOOLS` array, so the
-  hidden MCP tests and the Genie evals exercise identical code. Genie calls the tools
+- **One registry, three callers.** MCP, Genie and the web checkout use the same `TOOLS` array,
+  so the hidden MCP tests, the Genie evals and manual orders exercise identical code. Genie calls the tools
   in-process instead of over HTTP. That saves a network hop and a token round-trip.
 - **Stateless MCP** (`sessionIdGenerator: undefined`, JSON responses). This scales
   horizontally on serverless; auth runs on every request.

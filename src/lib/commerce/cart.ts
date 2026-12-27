@@ -83,7 +83,8 @@ async function subtotalWith(ctx: CommerceContext, dishId: string, newQty: number
 }
 
 /** Every safety rule is checked here, in code, before a dish can enter a cart. */
-async function assertCanHold(ctx: CommerceContext, dishId: string, qty: number) {
+/** The one gate every cart line goes through: open restaurant, quantity, diet, allergens, stated cap. */
+export async function assertCanHold(ctx: CommerceContext, dishId: string, qty: number) {
   const found = await getDish(dishId);
   if (!found) throw new CommerceError("DISH_NOT_FOUND", `No dish with id ${dishId}. Use get_menu to see dish ids.`);
   const { dish, restaurant } = found;
